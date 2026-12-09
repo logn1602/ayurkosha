@@ -57,7 +57,7 @@ def expand_to_parents(
         Expanded chunk dicts, in the same relative order as the input's
         first occurrence of each parent.
     """
-    store = store or _get_default_store()
+    store = store if store is not None else _get_default_store()
 
     seen: set[str] = set()
     expanded: list[dict[str, Any]] = []
