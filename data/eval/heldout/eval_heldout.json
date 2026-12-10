@@ -13,15 +13,15 @@
     "category": "pharmacopoeia",
     "difficulty": "medium",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "api_all_volume_pdf_228_P1",
         "api_all_volume_pdf_229_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
@@ -40,16 +40,15 @@
       "api_all_volume_pdf_23_P0",
       "ashtanga_hridaya_vidyanath_illustrated_pdf_163_P0",
       "ashtanga_hridaya_vidyanath_illustrated_pdf_487_P1",
-      "sushruta_samhita_vol_1_pdf_587_P0",
-      "sushruta_samhita_vol_1_pdf_503_P0"
+      "sushruta_samhita_vol_1_pdf_587_P0"
     ],
     "category": "pharmacopoeia",
     "difficulty": "hard",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "api_all_volume_pdf_19_P1",
         "api_all_volume_pdf_20_P0",
@@ -60,7 +59,7 @@
         "sushruta_samhita_vol_1_pdf_587_P0",
         "sushruta_samhita_vol_1_pdf_503_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
@@ -77,15 +76,15 @@
     "category": "pharmacopoeia",
     "difficulty": "easy",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "api_all_volume_pdf_266_P0",
         "api_all_volume_pdf_268_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
@@ -105,17 +104,17 @@
     "category": "pharmacopoeia",
     "difficulty": "medium",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "api_all_volume_pdf_220_P0",
         "api_all_volume_pdf_1029_P0",
         "ashtanga_hridaya_vidyanath_illustrated_pdf_144_P0",
         "ashtanga_hridaya_vidyanath_illustrated_pdf_484_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
@@ -131,14 +130,14 @@
     "category": "pharmacopoeia",
     "difficulty": "easy",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "api_all_volume_pdf_150_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
@@ -154,14 +153,14 @@
     "category": "formulation",
     "difficulty": "medium",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "afi_part1_pdf_68_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
@@ -179,16 +178,16 @@
     "category": "formulation",
     "difficulty": "medium",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "afi_part1_pdf_89_P1",
         "afi_part1_pdf_90_P0",
         "afi_part1_pdf_90_P1"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
@@ -205,15 +204,15 @@
     "category": "formulation",
     "difficulty": "easy",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "afi_part1_pdf_169_P1",
         "afi_part1_pdf_170_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
@@ -231,16 +230,16 @@
     "category": "formulation",
     "difficulty": "medium",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "afi_part1_pdf_201_P0",
         "afi_part1_pdf_201_P1",
         "afi_part1_pdf_202_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
@@ -256,14 +255,14 @@
     "category": "formulation",
     "difficulty": "hard",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "afi_part2_pdf_187_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
@@ -292,15 +291,15 @@
     "category": "clinical",
     "difficulty": "medium",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "sushruta_samhita_vol_3_pdf_340_P0",
         "sushruta_samhita_vol_3_pdf_341_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     },
     "gold_chapters": [
       {
@@ -314,7 +313,7 @@
   {
     "id": "eval_112",
     "question": "What are the five types of Bhagandara (fistula-in-ano) described in the Sushruta Samhita?",
-    "gold_answer": "Five types: Shataponaka (Vataja, sieve-like with many openings), Ushtragriva (Pittaja, resembling a camel's neck), Parisravi (Kaphaja, constant slimy discharge), Shambukavarta (Sannipatika, spiral like a mollusc shell) and Unmargi (traumatic, from a swallowed bone splinter). The Sannipatika and traumatic types are incurable; the rest are hard to cure.",
+    "gold_answer": "Five types: Shataponaka (Vataja, sieve-like with many openings), Ushtragriva (Pittaja, resembling a camel's neck), Parisravi (Kaphaja, constant slimy discharge), Shambukavarta (Sannipatika, spiral like a mollusc shell) and Unmargi (traumatic, from a swallowed bone splinter). The Sannipatika and traumatic types are incurable; the rest are hard to cure. Chikitsasthana 8 treats the disease type by type (Shataponaka, Ushtragriva, Parisravi, traumatic) and repeats that Shambukavarta and the traumatic type are incurable.",
     "gold_works": [
       "sushruta"
     ],
@@ -322,20 +321,31 @@
       "sushruta_samhita_vol_2_pdf_86_P0",
       "sushruta_samhita_vol_2_pdf_87_P0",
       "sushruta_samhita_vol_2_pdf_88_P0",
-      "sushruta_samhita_vol_2_pdf_89_P0"
+      "sushruta_samhita_vol_2_pdf_89_P0",
+      "sushruta_samhita_vol_2_pdf_393_P0",
+      "sushruta_samhita_vol_2_pdf_394_P0",
+      "sushruta_samhita_vol_2_pdf_395_P0",
+      "sushruta_samhita_vol_2_pdf_396_P0",
+      "sushruta_samhita_vol_2_pdf_397_P0",
+      "sushruta_samhita_vol_2_pdf_398_P0",
+      "sushruta_samhita_vol_2_pdf_399_P0",
+      "sushruta_samhita_vol_2_pdf_400_P0"
     ],
     "category": "clinical",
     "difficulty": "easy",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "sushruta_samhita_vol_2_pdf_86_P0",
-        "sushruta_samhita_vol_2_pdf_89_P0"
+        "sushruta_samhita_vol_2_pdf_89_P0",
+        "sushruta_samhita_vol_2_pdf_393_P0",
+        "sushruta_samhita_vol_2_pdf_396_P0",
+        "sushruta_samhita_vol_2_pdf_397_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     },
     "gold_chapters": [
       {
@@ -343,6 +353,12 @@
         "chapter": "Nidanasthana, Chapter 4",
         "first_page": 86,
         "last_page": 89
+      },
+      {
+        "source": "sushruta_samhita_vol_2.pdf",
+        "chapter": "Chikitsasthana, Chapter 8",
+        "first_page": 393,
+        "last_page": 400
       }
     ]
   },
@@ -369,10 +385,10 @@
     "category": "clinical",
     "difficulty": "medium",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "sushruta_samhita_vol_3_pdf_404_P0",
         "sushruta_samhita_vol_3_pdf_405_P0",
@@ -458,7 +474,7 @@
         "afi_part2_pdf_314_P0",
         "afi_part2_pdf_315_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     },
     "gold_chapters": [
       {
@@ -489,10 +505,10 @@
     "category": "clinical",
     "difficulty": "hard",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "sushruta_samhita_vol_3_pdf_286_P0",
         "sushruta_samhita_vol_3_pdf_287_P0",
@@ -564,7 +580,7 @@
         "afi_part2_pdf_292_P0",
         "afi_part2_pdf_309_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     },
     "gold_chapters": [
       {
@@ -597,10 +613,10 @@
     "category": "clinical",
     "difficulty": "medium",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "sushruta_samhita_vol_2_pdf_384_P0",
         "sushruta_samhita_vol_2_pdf_386_P0",
@@ -648,7 +664,7 @@
         "afi_part2_pdf_256_P0",
         "afi_part2_pdf_257_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     },
     "gold_chapters": [
       {
@@ -674,15 +690,15 @@
     "category": "classical",
     "difficulty": "easy",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "ashtanga_hridaya_vidyanath_illustrated_pdf_299_P0",
         "sushruta_samhita_vol_2_pdf_613_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
@@ -699,15 +715,15 @@
     "category": "classical",
     "difficulty": "medium",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "sushruta_samhita_vol_1_pdf_187_P0",
         "sushruta_samhita_vol_1_pdf_192_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
@@ -726,16 +742,16 @@
     "category": "classical",
     "difficulty": "hard",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "ashtanga_hridaya_vidyanath_illustrated_pdf_451_P0",
         "sushruta_samhita_vol_1_pdf_177_P0",
         "sushruta_samhita_vol_1_pdf_178_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
@@ -755,23 +771,23 @@
     "category": "classical",
     "difficulty": "medium",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "ashtanga_hridaya_vidyanath_illustrated_pdf_354_P0",
         "ashtanga_hridaya_vidyanath_illustrated_pdf_355_P0",
         "sushruta_samhita_vol_2_pdf_708_P0",
         "sushruta_samhita_vol_2_pdf_711_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   },
   {
     "id": "eval_120",
-    "question": "In the seasonal regimen, in which season should the doshas accumulated during each earlier season be eliminated?",
-    "gold_answer": "Doshas accumulated in the cold seasons (hemanta and shishira) are eliminated in spring (vasanta); those accumulated in summer (grishma) are eliminated in the rainy season (varsha); and those accumulated in the rains are expelled in autumn (sharad), which prevents seasonal diseases. Sushruta likewise says to check Kapha in spring, Pitta in autumn and Vata in the early rains (pravrit), before they cause disease.",
+    "question": "In the seasonal regimen, in which season should the doshas that built up during each earlier season be subdued or pacified?",
+    "gold_answer": "Doshas accumulated in the cold seasons (hemanta and shishira) are pacified by purification in spring (vasanta); those accumulated in summer (grishma) in the rainy season (varsha); and those accumulated in the rains in autumn (sharad), which prevents seasonal diseases. Sushruta says to subdue Kapha in spring, Pitta in autumn and Vata in the early rains (pravrit), before they develop.",
     "gold_works": [
       "ashtanga_hridaya",
       "sushruta"
@@ -785,17 +801,17 @@
     "category": "classical",
     "difficulty": "hard",
     "provenance": {
-      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "method": "agent-proposed from corpus text, human-reviewed",
       "criteria_version": "v2",
       "labeled_on": "2026-12-09",
-      "source_commit": "0b3ceef",
+      "source_commit": "826f504",
       "supporting_chunk_ids": [
         "ashtanga_hridaya_vidyanath_illustrated_pdf_94_P1",
         "ashtanga_hridaya_vidyanath_illustrated_pdf_95_P0",
         "sushruta_samhita_vol_1_pdf_139_P0",
         "sushruta_samhita_vol_1_pdf_144_P0"
       ],
-      "reviewed_by": null
+      "reviewed_by": "logn1602"
     }
   }
 ]

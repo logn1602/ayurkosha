@@ -10,11 +10,9 @@ and the label build scripts all read `../eval_dataset.json` only. The set is kep
 check after the improvements are tuned on the main 30, so it should be run once, at
 the end. Tuning against it makes it one more dev set.
 
-Status: proposed, not reviewed. Every row has
-`method: "agent-proposed from corpus text, human-reviewed: pending"` and
-`reviewed_by: null`. `source_commit` is the commit whose corpus and code the labels were
-read from. The evidence for each row, and the works considered and rejected, are in
-`heldout_review.md`.
+Status: reviewed. The rows were proposed in 826f504 and confirmed by logn1602 on
+2026-12-09, with the changes listed under "Review decisions" in `heldout_review.md`.
+That file also has the evidence for each row and the works considered and rejected.
 
 Gold passages follow the main set's rules: page-level for the Pharmacopoeia, Ashtanga
 Hridaya and the classical rows, whole monographs for the Formulary rows, and whole

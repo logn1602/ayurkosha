@@ -1,6 +1,31 @@
 # Held-out rows: evidence and review notes
 
-Proposed for review under LABELING_CRITERIA.md v2. Every row is pending (`reviewed_by: null`). Labels come from corpus text only (data/cache/parent_store.json with the font map applied). No retrieval output or eval results were used.
+Proposed under LABELING_CRITERIA.md v2 in 826f504 and reviewed by logn1602 on 2026-12-09.
+Labels come from corpus text only (data/cache/parent_store.json with the font map applied).
+No retrieval output or eval results were used.
+
+## Review decisions (2026-12-09)
+
+- **eval_102:** Sushruta p503 (Sutra 44, one sentence on Amalaka) is supporting evidence
+  only, not passage gold. Sushruta stays a gold work through p587 (Sutra 46), which gives
+  Amalaka's tastes and explains how it subdues each of the three doshas.
+- **eval_120:** reworded from "eliminated" to "subdued or pacified", which is what Sushruta
+  says. Gold works unchanged.
+- **eval_112:** Chikitsasthana 8 (vol 2 p393 to 400, 8 parents) added as a second gold
+  chapter. It covers the treatment of Bhagandara type by type, and in doing so names the
+  types and their prognosis:
+  - p393: "The disease admits of being divided into five different groups, of which the
+    two, known as Sambukavarta and Salyaja (traumatic), should be regarded as incurable,
+    and the rest as extremely difficult to cure." This is followed by the general treatment.
+  - p394 to 396: "Specific Measures: in cases of the Sataponaka type all the small Vranas
+    about the anus should be first incisioned", with the four forms of incision.
+  - p396: "Treatment of Ushtragriva: the ulcer should first be searched with a probe ...
+    an alkali should be applied"; "Treatment of Parisravi: ... cauterized with an alkali
+    or with fire".
+  - p397: "Treatment of Agantuka Bhagandara: the sinus in a fistula of traumatic origin
+    should be carefully cut open ... and cauterized".
+- **eval_107, eval_110, eval_114:** accepted as drafted.
+- All other rows accepted as drafted.
 
 ## Held-out pharmacopoeia rows: evidence (criteria v2, corpus text only)
 
@@ -23,7 +48,7 @@ No retrieval output or eval run was consulted.
 - `ashtanga_hridaya_vidyanath_illustrated_pdf_163_P0`: "Amalaki (Emblicaofficinalis): Rasa : Panca rasa except lavana. Amlarasais predominant. Guna : Guru, ruksa, sita. Virya : Sita. Vipaka : Madhura. ... mitigates pitta and kapha ... and also vata due toth e amla rasa. Good for the throat, eyes and heart."
 - `ashtanga_hridaya_vidyanath_illustrated_pdf_487_P1` (dravya table): "83. Amalaki Amla rasa pradhana (all 6 execpt lavana); guru, ruksa, §ita guna; sita virya; madhura vipaka."
 - `sushruta_samhita_vol_1_pdf_587_P0` (Sutra 46, fruits): "The fruit known as the Amalaka has a taste blended of the sweet, pungent and astringent ones with a shade of the bitter. It is laxative, spermatopoietic and beneficial to the eye-sight, and is capable of subduing all the three deranged humours. The Vataghna virtue ... to its acid taste; its power of subduing the Pittam, to its sweetness and coolness; ... the Kapham, to its affecting the tongue as a dry astringent substance."
-- `sushruta_samhita_vol_1_pdf_503_P0` (Sutra 44): "Amalakam is cooling, and refrigerent; it subdues Pittam and Kapham and is antifat in its virtues." Short, but its own action, not a group statement. Reviewer may prefer to keep it as evidence only.
+- `sushruta_samhita_vol_1_pdf_503_P0` (Sutra 44): "Amalakam is cooling, and refrigerent; it subdues Pittam and Kapham and is antifat in its virtues." Short, but its own action, not a group statement. At review: supporting evidence only, not passage gold.
 - Note: AH 163_P0 also holds the Bibhitaki gold of eval_002, AH 487 holds eval_009's Haritaki gold, and Sushruta 503 is eval_016's Triphala gold. Same pages, different herbs.
 - Rejected: AH p84, p107, p212, p216 (seasonal diet, curd rules, amla group, exception note) and recipe mentions.
 
@@ -120,7 +145,7 @@ Labels from corpus text only (data/cache/parent_store.json, font-fixed), under L
 - Evidence: sushruta_samhita_vol_2 p86 P0: "give rise to the types of Bhagandaram known as Sataponaka, Ushtragriva, Parisravi, Samvukavarta and Unmargi"; p89 P0: "hard to cure, except the Sannipatah and traumatic ones, which are incurable." Pages 87 and 88 tie each type to its dosha (Ushtragriva Pitta, Parisravi Kapha, Samvukavarta all three, Unmargi bone splinter).
 - Chapter: Nidanasthana 4, vol 2 p86 to 89, 4 parents. Text is glued OCR (vol 2), so this row also exercises the glued-word split.
 - Formulary rule: does not apply (classification; the question also names Sushruta, §3).
-- Borderline, not added: Chikitsasthana 8 p393 P0 opens "The disease admits of being divided into five different groups, of which the two, known as Sambukavarta and Salyaja, should be regarded as incurable", but does not name or describe the other three. Reviewer may want to add Cikitsa 8 (p393 to 400, 8 parents) as a second chapter.
+- Added at review (see Review decisions): Chikitsasthana 8 p393 P0 opens "The disease admits of being divided into five different groups, of which the two, known as Sambukavarta and Salyaja, should be regarded as incurable", but does not name or describe the other three. Cikitsa 8 (p393 to 400, 8 parents) is now the second gold chapter.
 
 ### eval_113 Apasmara: treatment (Formulary rule applies)
 - Evidence: sushruta_samhita_vol_3 p404 P0: "Medicinal agents and remedies to be mentioned in connection with insanity (Unmada) may be as well employed in the present disease. The use of matured clarified butter both internally and as unguents is recommended."; p405 P0: dosha-specific ghees ("Clarified butter duly cooked with goat's urine and with the decoction of Kulattha ... Dasa-mula ... in a case of the Vataja type") and Siddharthaka Ghrita (p405 P1: "proves curative in ... insanity and Apasmara").
@@ -179,13 +204,13 @@ Page-level gold, as for eval_026 to eval_030. AH = Ashtanga Hridaya, Vidyanath v
 - `sushruta_samhita_vol_2_pdf_711_P0`: "Prohibitive Cases. Any kind of smoking (Dhuma-pana) is forbidden to a person afflicted with anger, fear, bereavement, fatigue ... haemorrhage (Raktapitta), alcoholism ... and in respect of infants, old and enfeebled persons"
 - Not used: AH 65_P0/65_P1 (Dinacarya mention of prayogika dhumapana: a mention, not the procedure).
 
-### eval_120 Seasonal elimination of accumulated doshas (hard)
+### eval_120 Season in which accumulated doshas are subdued (hard)
 
 - `ashtanga_hridaya_vidyanath_illustrated_pdf_94_P1` (AH Sutra 4): "Suitable time for the elimination of vitiated dosas: The accumulated dosas of cold seasons (hemanta and sisira) should be purified in vasanta rtu. Similarly those accumulated in grisma rtu should be eliminated during varsa rtu and the dosas"
 - `ashtanga_hridaya_vidyanath_illustrated_pdf_95_P0`: "accumulated in varsa rtu also should be expelled from the body during sarad rtu. By this one can avoid seasonal diseases."
 - `sushruta_samhita_vol_1_pdf_139_P0` (Sutra 6): "The fundamental bodily humours ... augmented and accumulated during the rains, Hemanta and summer, should be checked as soon as they become aggravated (manifest themselves) in autumn, spring, or in the forepart of the rainy season (Pravrit)"
 - `sushruta_samhita_vol_1_pdf_144_P0` (end of Sutra 6): "it is prudent to check the deranged phlegm in spring, to conquer the deranged bile in autumn, and to subdue the deranged bodily wind in the rains, before they develop themselves"
-- Uncertain: Sushruta says "check/conquer/subdue" rather than "eliminate". I read it as answering the question (when each dosha is treated). The reviewer may prefer AH-only gold here.
+- Sushruta says "check/conquer/subdue" rather than "eliminate". At review the question was reworded to "subdued or pacified" to match; both works stay gold.
 - Considered, not added: Sushruta 138_P0 (how phlegm and bile accumulate; explains the why, not asked). Ritucarya diet questions were dropped because Sushruta Sutra 6 has no diet and conduct regimen in this translation.
 
 ### Procedures considered and not drafted
