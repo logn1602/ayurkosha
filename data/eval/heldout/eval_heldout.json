@@ -1,0 +1,801 @@
+[
+  {
+    "id": "eval_101",
+    "question": "What are the Ayurvedic properties of liquorice root (Mulethi)?",
+    "gold_answer": "Yashti / Yashtimadhu (stolon and root of Glycyrrhiza glabra; English liquorice root, Hindi Mulethi): Rasa - Madhura; Guna - Guru, Snigdha; Virya - Sita; Vipaka - Madhura; Karma - Vatapittajit, Raktaprasadana, Balya, Varnya, Vrsya, Caksusya. Therapeutic uses - Kasa, Svarabheda, Ksaya, Vrana, Vatarakta. Dose 2-4 g powder.",
+    "gold_works": [
+      "api"
+    ],
+    "gold_passages": [
+      "api_all_volume_pdf_228_P1",
+      "api_all_volume_pdf_229_P0"
+    ],
+    "category": "pharmacopoeia",
+    "difficulty": "medium",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "api_all_volume_pdf_228_P1",
+        "api_all_volume_pdf_229_P0"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_102",
+    "question": "What are the Rasa, Virya and Vipaka of Amalaki, and how does it pacify all three doshas?",
+    "gold_answer": "Amalaki (Emblica officinalis): API - Rasa Amla, Kasaya, Madhura, Tikta, Katu; Guna Ruksa, Laghu; Virya Sita; Vipaka Madhura; Karma Tridosajit, Vrsya, Rasayana, Caksusya; uses Raktapitta, Amlapitta, Prameha, Daha. Ashtanga Hridaya - all rasas except lavana with amla predominant; guru, ruksa, sita guna; sita virya; madhura vipaka; madhura rasa and sita virya mitigate pitta, amla rasa mitigates vata, and it also mitigates kapha; good for throat, eyes and heart. Sushruta - its acid taste subdues Vata, its sweetness and coolness subdue Pitta, and its dry astringent quality subdues Kapha; laxative, spermatopoietic and good for eyesight.",
+    "gold_works": [
+      "api",
+      "ashtanga_hridaya",
+      "sushruta"
+    ],
+    "gold_passages": [
+      "api_all_volume_pdf_19_P1",
+      "api_all_volume_pdf_20_P0",
+      "api_all_volume_pdf_22_P0",
+      "api_all_volume_pdf_23_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_163_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_487_P1",
+      "sushruta_samhita_vol_1_pdf_587_P0",
+      "sushruta_samhita_vol_1_pdf_503_P0"
+    ],
+    "category": "pharmacopoeia",
+    "difficulty": "hard",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "api_all_volume_pdf_19_P1",
+        "api_all_volume_pdf_20_P0",
+        "api_all_volume_pdf_22_P0",
+        "api_all_volume_pdf_23_P0",
+        "ashtanga_hridaya_vidyanath_illustrated_pdf_163_P0",
+        "ashtanga_hridaya_vidyanath_illustrated_pdf_487_P1",
+        "sushruta_samhita_vol_1_pdf_587_P0",
+        "sushruta_samhita_vol_1_pdf_503_P0"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_103",
+    "question": "Which part of Arjuna is used as a drug and what is it indicated for?",
+    "gold_answer": "Arjuna is the stem bark of Terminalia arjuna. Rasa - Kasaya; Guna - Ruksa; Virya - Sita; Vipaka - Katu; Karma - Kaphahara, Pittahara, Hrdya, Vrananasana, Bhagnasandhanakara, Vyangahara. Therapeutic uses - Hrdroga, Ksataksaya, Medoroga, Prameha, Vrana, Trsna, Vyanga. Formulations - Parthadyarista, Nagarjunabhra Rasa, Arjuna Ghrta. Dose 3-6 g powder.",
+    "gold_works": [
+      "api"
+    ],
+    "gold_passages": [
+      "api_all_volume_pdf_266_P0",
+      "api_all_volume_pdf_268_P0"
+    ],
+    "category": "pharmacopoeia",
+    "difficulty": "easy",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "api_all_volume_pdf_266_P0",
+        "api_all_volume_pdf_268_P0"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_104",
+    "question": "What are the properties of Vasa (Adhatoda vasica) and which conditions is it used for?",
+    "gold_answer": "Vasa leaf (API): Rasa Tikta, Kasaya; Guna Laghu; Virya Sita; Vipaka Katu; Karma Kaphapittahara, Raktasamgrahika, Kasaghna, Hrdya; uses Kasa, Svasa, Ksaya, Raktapitta, Prameha, Kamala, Kustha. Vasa root (API): Rasa Tikta, Kasaya; Guna Laghu, Snigdha; Virya Sita; Vipaka Katu; Karma Raktasodhaka, Pittahara, Kaphahara, Svara Vivardhaka, Vatakrt, Hrdya; uses include Kustha, Svasa, Kasa, Jvara, Chardi, Raktapitta. Ashtanga Hridaya: tikta rasa, sita virya, katu vipaka; cures vomiting and cough and is specially indicated in bleeding disorders (raktapitta).",
+    "gold_works": [
+      "api",
+      "ashtanga_hridaya"
+    ],
+    "gold_passages": [
+      "api_all_volume_pdf_220_P0",
+      "api_all_volume_pdf_1029_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_144_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_484_P0"
+    ],
+    "category": "pharmacopoeia",
+    "difficulty": "medium",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "api_all_volume_pdf_220_P0",
+        "api_all_volume_pdf_1029_P0",
+        "ashtanga_hridaya_vidyanath_illustrated_pdf_144_P0",
+        "ashtanga_hridaya_vidyanath_illustrated_pdf_484_P0"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_105",
+    "question": "What are the properties of Kutaja bark and what is it used to treat?",
+    "gold_answer": "Kutaja (dried stem bark of Holarrhena antidysenterica): Rasa - Tikta, Kasaya; Guna - Laghu, Ruksa; Virya - Sita; Vipaka - Katu; Karma - Dipana, Samgrahi, Kaphapittasamaka. Therapeutic uses - Pravahika, Atisara, Jvaratisara, Arsa, Kustha, Trsna. Formulations - Kutajarista, Kutajavaleha, Kutajaghana Vati. Dose 20-30 g for decoction.",
+    "gold_works": [
+      "api"
+    ],
+    "gold_passages": [
+      "api_all_volume_pdf_150_P0"
+    ],
+    "category": "pharmacopoeia",
+    "difficulty": "easy",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "api_all_volume_pdf_150_P0"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_106",
+    "question": "What goes into Arjunarishta and which conditions is it prescribed for?",
+    "gold_answer": "Arjunarishta (Parthadyarishta, Bhaisajyaratnavali, Hrdrogadhikara): Arjuna stem bark 4.8 kg, Mrdvika (draksha) 2.4 kg, Madhuka flowers 960 g, decocted in water and fermented with Dhataki flowers 960 g and Guda 4.8 kg. Dose 12 to 24 ml. Uses: Hrdroga, Phupphusa roga, Balakshaya, Viryakshaya.",
+    "gold_works": [
+      "afi"
+    ],
+    "gold_passages": [
+      "afi_part1_pdf_68_P0"
+    ],
+    "category": "formulation",
+    "difficulty": "medium",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "afi_part1_pdf_68_P0"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_107",
+    "question": "What is the dose of Chyavanaprasha, what is it taken with, and what is it used for?",
+    "gold_answer": "Chyavanaprasha (Carakasamhita, Cikitsasthana 1): a lehya of 500 Amalaki fruits boiled in a decoction of Dashamula and other herbs (Jivanti, Punarnava, Vasa, Kakoli, etc.), fried in ghee and sesame oil, cooked with sugar, then finished with Vamshalochana, Pippali, Tvak, Ela, Tejapatra, Nagakeshara and honey. Dose 12 to 24 g with water or milk. Uses: Kasa, Kshataksheena, Svarabheda, Kshaya, Hrdroga, Agnimandya, Uroroga, Vatarakta, Pipasa, Mutraroga, Shukra dosha, Jara; used as a Rasayana, Medhya and Smrtiprada.",
+    "gold_works": [
+      "afi"
+    ],
+    "gold_passages": [
+      "afi_part1_pdf_89_P1",
+      "afi_part1_pdf_90_P0",
+      "afi_part1_pdf_90_P1"
+    ],
+    "category": "formulation",
+    "difficulty": "medium",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "afi_part1_pdf_89_P1",
+        "afi_part1_pdf_90_P0",
+        "afi_part1_pdf_90_P1"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_108",
+    "question": "Which eight ingredients make up Hingvashtaka Churna, and what is it taken with?",
+    "gold_answer": "Hingvashtaka Churna (Bhaisajyaratnavali, Agnimandyadirogadhikara): Shunthi, Maricha, Pippali, Ajamoda, Saindhava lavana, Shveta jiraka, Krishna jiraka and purified Hingu. Dose 1 to 2 g, taken with ghee. Uses: Agnimandya, Shula, Gulma, Vataroga.",
+    "gold_works": [
+      "afi"
+    ],
+    "gold_passages": [
+      "afi_part1_pdf_169_P1",
+      "afi_part1_pdf_170_P0"
+    ],
+    "category": "formulation",
+    "difficulty": "easy",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "afi_part1_pdf_169_P1",
+        "afi_part1_pdf_170_P0"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_109",
+    "question": "Which conditions is Mahanarayana Taila indicated for, and how is it administered?",
+    "gold_answer": "Maha Narayana Taila (Bhaisajyaratnavali, Vatavyadhyadhikara): sesame oil cooked with goat or cow milk, Shatavari juice and a decoction of Bilva, Ashvagandha, Brhati, Gokshura, Shyonaka, Bala and other roots, plus about 46 paste drugs and Karpura, Kunkuma and Kasturi. Dose 6 g internally with milk or warm water; also used externally for Nasya, Abhyanga and Anuvasana basti. Uses: Ardita, Badhirya, Pangutva, Gatrakampa, Manyastambha, Hanustambha, Ekangashosha, Shukrakshaya, Vandhyatva, Shiroruja, Jihvastambha, Dantashula, Unmada, Kubja, Jvara, Jara, Karshya, Snayu bhagna, Asthi bhagna.",
+    "gold_works": [
+      "afi"
+    ],
+    "gold_passages": [
+      "afi_part1_pdf_201_P0",
+      "afi_part1_pdf_201_P1",
+      "afi_part1_pdf_202_P0"
+    ],
+    "category": "formulation",
+    "difficulty": "medium",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "afi_part1_pdf_201_P0",
+        "afi_part1_pdf_201_P1",
+        "afi_part1_pdf_202_P0"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_110",
+    "question": "Which Formulary tablet is made mainly from Sarpagandha root, and what is it used for?",
+    "gold_answer": "Sarpagandhaghana Vati (Siddhayogasangraha, Bhrama-Anidra-Unmadadhikara): Sarpagandha root 10 parts, Khurasani yavani 2 parts, Jatamamsi 1 part and Bhanga 1 part made into a solid extract (rasakriya), with Pippalimula powder added; pills of about 375 mg. Dose 2 to 3 pills. Use: Anidra (insomnia).",
+    "gold_works": [
+      "afi"
+    ],
+    "gold_passages": [
+      "afi_part2_pdf_187_P0"
+    ],
+    "category": "formulation",
+    "difficulty": "hard",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "afi_part2_pdf_187_P0"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_111",
+    "question": "What are the five types of Svasa (dyspnoea) and which of them are curable?",
+    "gold_answer": "Svasa arises when Prana Vayu, joined by deranged Kapha, rises upward. Five types: Kshudra, Tamaka (called Pratamaka when attended with fever and fainting), Chhinna, Maha and Urdhva Svasa. Kshudra is easily curable, Tamaka hard to cure; Chhinna, Maha and Urdhva, and Tamaka in a weak patient, are incurable.",
+    "gold_works": [
+      "sushruta"
+    ],
+    "gold_passages": [
+      "sushruta_samhita_vol_3_pdf_340_P0",
+      "sushruta_samhita_vol_3_pdf_340_P1",
+      "sushruta_samhita_vol_3_pdf_341_P0",
+      "sushruta_samhita_vol_3_pdf_341_P1",
+      "sushruta_samhita_vol_3_pdf_342_P0",
+      "sushruta_samhita_vol_3_pdf_342_P1",
+      "sushruta_samhita_vol_3_pdf_343_P0",
+      "sushruta_samhita_vol_3_pdf_343_P1",
+      "sushruta_samhita_vol_3_pdf_344_P0",
+      "sushruta_samhita_vol_3_pdf_344_P1",
+      "sushruta_samhita_vol_3_pdf_345_P0",
+      "sushruta_samhita_vol_3_pdf_345_P1",
+      "sushruta_samhita_vol_3_pdf_346_P0",
+      "sushruta_samhita_vol_3_pdf_346_P1"
+    ],
+    "category": "clinical",
+    "difficulty": "medium",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "sushruta_samhita_vol_3_pdf_340_P0",
+        "sushruta_samhita_vol_3_pdf_341_P0"
+      ],
+      "reviewed_by": null
+    },
+    "gold_chapters": [
+      {
+        "source": "sushruta_samhita_vol_3.pdf",
+        "chapter": "Uttaratantra, Chapter 51",
+        "first_page": 340,
+        "last_page": 346
+      }
+    ]
+  },
+  {
+    "id": "eval_112",
+    "question": "What are the five types of Bhagandara (fistula-in-ano) described in the Sushruta Samhita?",
+    "gold_answer": "Five types: Shataponaka (Vataja, sieve-like with many openings), Ushtragriva (Pittaja, resembling a camel's neck), Parisravi (Kaphaja, constant slimy discharge), Shambukavarta (Sannipatika, spiral like a mollusc shell) and Unmargi (traumatic, from a swallowed bone splinter). The Sannipatika and traumatic types are incurable; the rest are hard to cure.",
+    "gold_works": [
+      "sushruta"
+    ],
+    "gold_passages": [
+      "sushruta_samhita_vol_2_pdf_86_P0",
+      "sushruta_samhita_vol_2_pdf_87_P0",
+      "sushruta_samhita_vol_2_pdf_88_P0",
+      "sushruta_samhita_vol_2_pdf_89_P0"
+    ],
+    "category": "clinical",
+    "difficulty": "easy",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "sushruta_samhita_vol_2_pdf_86_P0",
+        "sushruta_samhita_vol_2_pdf_89_P0"
+      ],
+      "reviewed_by": null
+    },
+    "gold_chapters": [
+      {
+        "source": "sushruta_samhita_vol_2.pdf",
+        "chapter": "Nidanasthana, Chapter 4",
+        "first_page": 86,
+        "last_page": 89
+      }
+    ]
+  },
+  {
+    "id": "eval_113",
+    "question": "How is Apasmara (epilepsy) treated in Ayurveda?",
+    "gold_answer": "Apasmara (loss of memory/consciousness, four types: Vataja, Pittaja, Kaphaja, Sannipataja) is treated like Unmada: matured ghee internally and as unguent, strong errhines (Shirovirechana), emetics and purgatives, and dosha-specific medicated ghees (e.g. with Dashamula and goat's urine for Vataja, Vidarigandhadi group with milk for Pittaja, Musta group and animal urines for Kaphaja; Siddharthaka Ghrita). The Formulary lists many indicated preparations such as Brahmi Ghrita, Kalyanaka Ghrita, Sarasvatarista and Maha Yogaraja Guggulu.",
+    "gold_works": [
+      "sushruta",
+      "afi"
+    ],
+    "gold_passages": [
+      "sushruta_samhita_vol_3_pdf_402_P0",
+      "sushruta_samhita_vol_3_pdf_403_P0",
+      "sushruta_samhita_vol_3_pdf_403_P1",
+      "sushruta_samhita_vol_3_pdf_404_P0",
+      "sushruta_samhita_vol_3_pdf_404_P1",
+      "sushruta_samhita_vol_3_pdf_405_P0",
+      "sushruta_samhita_vol_3_pdf_405_P1",
+      "sushruta_samhita_vol_3_pdf_406_P0",
+      "sushruta_samhita_vol_3_pdf_406_P1",
+      "sushruta_samhita_vol_3_pdf_407_P0"
+    ],
+    "category": "clinical",
+    "difficulty": "medium",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "sushruta_samhita_vol_3_pdf_404_P0",
+        "sushruta_samhita_vol_3_pdf_405_P0",
+        "afi_part1_pdf_60_P0",
+        "afi_part1_pdf_60_P1",
+        "afi_part1_pdf_61_P0",
+        "afi_part1_pdf_62_P1",
+        "afi_part1_pdf_63_P0",
+        "afi_part1_pdf_64_P0",
+        "afi_part1_pdf_74_P0",
+        "afi_part1_pdf_74_P1",
+        "afi_part1_pdf_80_P1",
+        "afi_part1_pdf_98_P1",
+        "afi_part1_pdf_99_P0",
+        "afi_part1_pdf_120_P1",
+        "afi_part1_pdf_121_P0",
+        "afi_part1_pdf_121_P1",
+        "afi_part1_pdf_122_P0",
+        "afi_part1_pdf_122_P1",
+        "afi_part1_pdf_123_P0",
+        "afi_part1_pdf_134_P0",
+        "afi_part1_pdf_134_P1",
+        "afi_part1_pdf_135_P0",
+        "afi_part1_pdf_137_P0",
+        "afi_part1_pdf_139_P0",
+        "afi_part1_pdf_139_P1",
+        "afi_part1_pdf_140_P0",
+        "afi_part1_pdf_140_P1",
+        "afi_part1_pdf_141_P0",
+        "afi_part1_pdf_141_P1",
+        "afi_part1_pdf_142_P0",
+        "afi_part1_pdf_142_P1",
+        "afi_part1_pdf_145_P1",
+        "afi_part1_pdf_146_P0",
+        "afi_part1_pdf_147_P0",
+        "afi_part1_pdf_147_P1",
+        "afi_part1_pdf_148_P0",
+        "afi_part1_pdf_185_P1",
+        "afi_part1_pdf_186_P0",
+        "afi_part1_pdf_186_P1",
+        "afi_part1_pdf_194_P1",
+        "afi_part1_pdf_195_P0",
+        "afi_part1_pdf_243_P0",
+        "afi_part1_pdf_243_P1",
+        "afi_part1_pdf_244_P0",
+        "afi_part1_pdf_252_P0",
+        "afi_part1_pdf_252_P1",
+        "afi_part1_pdf_291_P1",
+        "afi_part1_pdf_292_P0",
+        "afi_part1_pdf_292_P1",
+        "afi_part1_pdf_293_P0",
+        "afi_part1_pdf_298_P0",
+        "afi_part1_pdf_298_P1",
+        "afi_part1_pdf_299_P0",
+        "afi_part1_pdf_299_P1",
+        "afi_part1_pdf_300_P0",
+        "afi_part1_pdf_300_P1",
+        "afi_part1_pdf_302_P0",
+        "afi_part1_pdf_303_P0",
+        "afi_part1_pdf_313_P0",
+        "afi_part1_pdf_313_P1",
+        "afi_part1_pdf_314_P1",
+        "afi_part1_pdf_315_P0",
+        "afi_part1_pdf_316_P0",
+        "afi_part1_pdf_316_P1",
+        "afi_part1_pdf_317_P0",
+        "afi_part1_pdf_320_P1",
+        "afi_part1_pdf_321_P0",
+        "afi_part1_pdf_326_P0",
+        "afi_part1_pdf_329_P0",
+        "afi_part1_pdf_329_P1",
+        "afi_part2_pdf_108_P0",
+        "afi_part2_pdf_109_P0",
+        "afi_part2_pdf_110_P0",
+        "afi_part2_pdf_136_P0",
+        "afi_part2_pdf_160_P0",
+        "afi_part2_pdf_161_P0",
+        "afi_part2_pdf_162_P0",
+        "afi_part2_pdf_284_P0",
+        "afi_part2_pdf_285_P0",
+        "afi_part2_pdf_299_P0",
+        "afi_part2_pdf_300_P0",
+        "afi_part2_pdf_314_P0",
+        "afi_part2_pdf_315_P0"
+      ],
+      "reviewed_by": null
+    },
+    "gold_chapters": [
+      {
+        "source": "sushruta_samhita_vol_3.pdf",
+        "chapter": "Uttaratantra, Chapter 61",
+        "first_page": 402,
+        "last_page": 407
+      }
+    ]
+  },
+  {
+    "id": "eval_114",
+    "question": "What are the types of Hridroga (heart disease) and how is each treated?",
+    "gold_answer": "Hridroga arises when doshas aggravated by suppressed urges, injury, dry/heating or incompatible food vitiate Rasa and lodge in the heart. Five types: Vataja, Pittaja, Kaphaja, Sannipatika and Krimija (worms). Vataja: oleation, emesis with Dashamula decoction, then a powder of Pippali, Ela, Vacha, Hingu, Yavakshara, salts, Shunthi and Ajamoda, plus Vasti. Pittaja: emesis with Shriparni, Yashtimadhu and Utpala, Madhura-group ghee, Vasti with Yashtimadhu oil. Kaphaja: emesis with Vacha or Nimba, Triphala decoction, purgation. Krimija: oleation, a meat diet with curd or sesame for three days, purgation, then Vidanga with fermented rice water (Dhanyamla) to expel the worms and a barley diet with Vidanga. Formulary options include Parthadyarista (Arjunarista), Hrdayarnava Rasa and Cyavanaprasa.",
+    "gold_works": [
+      "sushruta",
+      "afi"
+    ],
+    "gold_passages": [
+      "sushruta_samhita_vol_3_pdf_286_P0",
+      "sushruta_samhita_vol_3_pdf_286_P1",
+      "sushruta_samhita_vol_3_pdf_287_P0",
+      "sushruta_samhita_vol_3_pdf_287_P1",
+      "sushruta_samhita_vol_3_pdf_288_P0",
+      "sushruta_samhita_vol_3_pdf_288_P1",
+      "sushruta_samhita_vol_3_pdf_289_P0"
+    ],
+    "category": "clinical",
+    "difficulty": "hard",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "sushruta_samhita_vol_3_pdf_286_P0",
+        "sushruta_samhita_vol_3_pdf_287_P0",
+        "sushruta_samhita_vol_3_pdf_288_P0",
+        "sushruta_samhita_vol_3_pdf_289_P0",
+        "afi_part1_pdf_63_P0",
+        "afi_part1_pdf_63_P1",
+        "afi_part1_pdf_64_P0",
+        "afi_part1_pdf_64_P1",
+        "afi_part1_pdf_65_P0",
+        "afi_part1_pdf_68_P0",
+        "afi_part1_pdf_72_P1",
+        "afi_part1_pdf_79_P1",
+        "afi_part1_pdf_80_P0",
+        "afi_part1_pdf_80_P1",
+        "afi_part1_pdf_89_P1",
+        "afi_part1_pdf_90_P0",
+        "afi_part1_pdf_90_P1",
+        "afi_part1_pdf_91_P0",
+        "afi_part1_pdf_91_P1",
+        "afi_part1_pdf_92_P0",
+        "afi_part1_pdf_98_P1",
+        "afi_part1_pdf_99_P0",
+        "afi_part1_pdf_106_P1",
+        "afi_part1_pdf_107_P0",
+        "afi_part1_pdf_109_P1",
+        "afi_part1_pdf_131_P0",
+        "afi_part1_pdf_131_P1",
+        "afi_part1_pdf_132_P0",
+        "afi_part1_pdf_137_P0",
+        "afi_part1_pdf_139_P0",
+        "afi_part1_pdf_143_P0",
+        "afi_part1_pdf_143_P1",
+        "afi_part1_pdf_162_P1",
+        "afi_part1_pdf_163_P0",
+        "afi_part1_pdf_163_P1",
+        "afi_part1_pdf_164_P0",
+        "afi_part1_pdf_167_P0",
+        "afi_part1_pdf_167_P1",
+        "afi_part1_pdf_170_P0",
+        "afi_part1_pdf_170_P1",
+        "afi_part1_pdf_216_P1",
+        "afi_part1_pdf_217_P0",
+        "afi_part1_pdf_217_P1",
+        "afi_part1_pdf_218_P0",
+        "afi_part1_pdf_234_P1",
+        "afi_part1_pdf_235_P0",
+        "afi_part1_pdf_239_P0",
+        "afi_part1_pdf_239_P1",
+        "afi_part1_pdf_240_P0",
+        "afi_part1_pdf_275_P1",
+        "afi_part1_pdf_276_P0",
+        "afi_part1_pdf_298_P0",
+        "afi_part1_pdf_298_P1",
+        "afi_part1_pdf_299_P0",
+        "afi_part1_pdf_314_P1",
+        "afi_part1_pdf_315_P0",
+        "afi_part1_pdf_331_P1",
+        "afi_part2_pdf_41_P0",
+        "afi_part2_pdf_42_P0",
+        "afi_part2_pdf_206_P0",
+        "afi_part2_pdf_213_P0",
+        "afi_part2_pdf_214_P0",
+        "afi_part2_pdf_259_P0",
+        "afi_part2_pdf_260_P0",
+        "afi_part2_pdf_270_P0",
+        "afi_part2_pdf_271_P0",
+        "afi_part2_pdf_291_P0",
+        "afi_part2_pdf_292_P0",
+        "afi_part2_pdf_309_P0"
+      ],
+      "reviewed_by": null
+    },
+    "gold_chapters": [
+      {
+        "source": "sushruta_samhita_vol_3.pdf",
+        "chapter": "Uttaratantra, Chapter 43",
+        "first_page": 286,
+        "last_page": 289
+      }
+    ]
+  },
+  {
+    "id": "eval_115",
+    "question": "How is Ashmari (urinary calculus) treated in Ayurveda?",
+    "gold_answer": "A recent Ashmari yields to medicine; a large or chronic one needs surgery. Medical treatment is by dosha: ghee, milk, gruel, soups and decoctions made with stone-breaking drugs (Pashanabheda, Gokshura/Trikantaka, Varuna, Kulattha, Ushakadi group), alkalis (Kshara) from the ashes of these drugs, and Uttara Vasti. If these fail, lithotomy is performed, though it is a last resort with risk. Formulary options include Varunadi Kvatha, Asmarihara Kasaya, Goksuradi Guggulu and Candraprabha Vati.",
+    "gold_works": [
+      "sushruta",
+      "afi"
+    ],
+    "gold_passages": [
+      "sushruta_samhita_vol_2_pdf_384_P0",
+      "sushruta_samhita_vol_2_pdf_385_P0",
+      "sushruta_samhita_vol_2_pdf_386_P0",
+      "sushruta_samhita_vol_2_pdf_387_P0",
+      "sushruta_samhita_vol_2_pdf_388_P0",
+      "sushruta_samhita_vol_2_pdf_389_P0",
+      "sushruta_samhita_vol_2_pdf_390_P0",
+      "sushruta_samhita_vol_2_pdf_391_P0",
+      "sushruta_samhita_vol_2_pdf_392_P0"
+    ],
+    "category": "clinical",
+    "difficulty": "medium",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "sushruta_samhita_vol_2_pdf_384_P0",
+        "sushruta_samhita_vol_2_pdf_386_P0",
+        "sushruta_samhita_vol_2_pdf_387_P0",
+        "afi_part1_pdf_62_P1",
+        "afi_part1_pdf_63_P0",
+        "afi_part1_pdf_65_P1",
+        "afi_part1_pdf_65_P2",
+        "afi_part1_pdf_66_P0",
+        "afi_part1_pdf_66_P1",
+        "afi_part1_pdf_67_P0",
+        "afi_part1_pdf_119_P1",
+        "afi_part1_pdf_120_P0",
+        "afi_part1_pdf_122_P1",
+        "afi_part1_pdf_123_P0",
+        "afi_part1_pdf_137_P1",
+        "afi_part1_pdf_138_P0",
+        "afi_part1_pdf_199_P0",
+        "afi_part1_pdf_216_P0",
+        "afi_part1_pdf_216_P1",
+        "afi_part1_pdf_217_P1",
+        "afi_part1_pdf_218_P0",
+        "afi_part1_pdf_218_P1",
+        "afi_part1_pdf_219_P0",
+        "afi_part1_pdf_219_P1",
+        "afi_part1_pdf_220_P0",
+        "afi_part1_pdf_222_P0",
+        "afi_part1_pdf_223_P0",
+        "afi_part1_pdf_224_P0",
+        "afi_part1_pdf_237_P0",
+        "afi_part1_pdf_237_P1",
+        "afi_part1_pdf_238_P0",
+        "afi_part1_pdf_245_P1",
+        "afi_part1_pdf_246_P0",
+        "afi_part1_pdf_330_P0",
+        "afi_part2_pdf_60_P0",
+        "afi_part2_pdf_61_P0",
+        "afi_part2_pdf_62_P0",
+        "afi_part2_pdf_71_P0",
+        "afi_part2_pdf_72_P0",
+        "afi_part2_pdf_90_P0",
+        "afi_part2_pdf_91_P0",
+        "afi_part2_pdf_162_P0",
+        "afi_part2_pdf_163_P0",
+        "afi_part2_pdf_256_P0",
+        "afi_part2_pdf_257_P0"
+      ],
+      "reviewed_by": null
+    },
+    "gold_chapters": [
+      {
+        "source": "sushruta_samhita_vol_2.pdf",
+        "chapter": "Chikitsasthana, Chapter 7",
+        "first_page": 384,
+        "last_page": 392
+      }
+    ]
+  },
+  {
+    "id": "eval_116",
+    "question": "What is Svedana (sudation therapy) and what are its main types?",
+    "gold_answer": "Svedana is the procedure that relieves stiffness, heaviness and coldness of the body and induces sweating; it is a preparatory step (purva karma) for Pancakarma. Vagbhata and Sushruta both give four types: Tapa sveda (direct heat), Upanaha sveda (poultice), Ushma sveda (heat from heated objects or steam) and Drava sveda (warm liquids). Other classifications divide it into thermal (sagni) and non-thermal (niragni), local and general, and dry and unctuous sudation.",
+    "gold_works": [
+      "ashtanga_hridaya",
+      "sushruta"
+    ],
+    "gold_passages": [
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_299_P0",
+      "sushruta_samhita_vol_2_pdf_613_P0"
+    ],
+    "category": "classical",
+    "difficulty": "easy",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "ashtanga_hridaya_vidyanath_illustrated_pdf_299_P0",
+        "sushruta_samhita_vol_2_pdf_613_P0"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_117",
+    "question": "According to Sushruta, for which patients is leech therapy the preferred way to let blood, and how are the leeches applied?",
+    "gold_answer": "Sushruta prescribes leeches for the old or feeble, women, infants, the very timid and people of delicate constitution who are unfit for surgical bloodletting, since it is the gentlest method; leeches, being cool and sweet (madhura), suit blood vitiated by Pitta. Method: if the site is not already ulcerated, roughen it with loose earth and powdered cow dung; sprinkle the leeches with water containing mustard and turmeric paste, revive them briefly in a basin of water and apply them to the part, covered with thin wet linen. If they will not attach, put drops of milk or blood on the spot or make small incisions. Once attached (horse-shoe shaped mouth, arched neck) they are kept covered with wet cloth and sprinkled with cold water while sucking.",
+    "gold_works": [
+      "sushruta"
+    ],
+    "gold_passages": [
+      "sushruta_samhita_vol_1_pdf_187_P0",
+      "sushruta_samhita_vol_1_pdf_192_P0"
+    ],
+    "category": "classical",
+    "difficulty": "medium",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "sushruta_samhita_vol_1_pdf_187_P0",
+        "sushruta_samhita_vol_1_pdf_192_P0"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_118",
+    "question": "Why is Agnikarma (thermal cautery) considered superior to Kshara (caustic alkali), and on which tissues can it be applied?",
+    "gold_answer": "Diseases that do not yield to medicines, surgery or alkalies can be cured by fire, and a disease burnt with fire does not recur, so thermal cautery is held superior to caustic alkali. It can be applied to the skin, muscle (flesh), veins, tendons and ligaments, joints and bones. Sushruta uses heated Pippali, goat dung, cow's tooth, Shara or rods for diseases of the skin; the Jambavaushtha probe or copper and silver instruments for the flesh; and heated honey, treacle or oil for veins, nerves, bones and joints.",
+    "gold_works": [
+      "ashtanga_hridaya",
+      "sushruta"
+    ],
+    "gold_passages": [
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_451_P0",
+      "sushruta_samhita_vol_1_pdf_177_P0",
+      "sushruta_samhita_vol_1_pdf_178_P0"
+    ],
+    "category": "classical",
+    "difficulty": "hard",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "ashtanga_hridaya_vidyanath_illustrated_pdf_451_P0",
+        "sushruta_samhita_vol_1_pdf_177_P0",
+        "sushruta_samhita_vol_1_pdf_178_P0"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_119",
+    "question": "What kinds of medicated smoking (Dhumapana) are described, and who should not undergo it?",
+    "gold_answer": "Ashtanga Hridaya gives three types: snigdha dhuma for Vata disorders, madhyama for Vata-Kapha and tikshna for Kapha (Ashtanga Sangraha also lists samana, brmhana and sodhana, and kasaghna, vamaka and vrana dhuma). Sushruta gives five: prayogika (daily), snehana, vairechana, kasaghna (anti-cough) and vamaniya (emetic). It is contraindicated in bleeding (rakta) and Pitta disorders, after purgation or enema, in udara (ascites), prameha, timira, urdhvavata, abdominal distension, anaemia or jaundice, head injury and sleeplessness, and after taking fish, alcohol, curd, milk, honey, fats or poison. Sushruta adds anger, fear, grief, fatigue, fasting, thirst, vomiting, fainting, infants, the old and weak, and pregnant women.",
+    "gold_works": [
+      "ashtanga_hridaya",
+      "sushruta"
+    ],
+    "gold_passages": [
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_354_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_355_P0",
+      "sushruta_samhita_vol_2_pdf_708_P0",
+      "sushruta_samhita_vol_2_pdf_711_P0"
+    ],
+    "category": "classical",
+    "difficulty": "medium",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "ashtanga_hridaya_vidyanath_illustrated_pdf_354_P0",
+        "ashtanga_hridaya_vidyanath_illustrated_pdf_355_P0",
+        "sushruta_samhita_vol_2_pdf_708_P0",
+        "sushruta_samhita_vol_2_pdf_711_P0"
+      ],
+      "reviewed_by": null
+    }
+  },
+  {
+    "id": "eval_120",
+    "question": "In the seasonal regimen, in which season should the doshas accumulated during each earlier season be eliminated?",
+    "gold_answer": "Doshas accumulated in the cold seasons (hemanta and shishira) are eliminated in spring (vasanta); those accumulated in summer (grishma) are eliminated in the rainy season (varsha); and those accumulated in the rains are expelled in autumn (sharad), which prevents seasonal diseases. Sushruta likewise says to check Kapha in spring, Pitta in autumn and Vata in the early rains (pravrit), before they cause disease.",
+    "gold_works": [
+      "ashtanga_hridaya",
+      "sushruta"
+    ],
+    "gold_passages": [
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_94_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_95_P0",
+      "sushruta_samhita_vol_1_pdf_139_P0",
+      "sushruta_samhita_vol_1_pdf_144_P0"
+    ],
+    "category": "classical",
+    "difficulty": "hard",
+    "provenance": {
+      "method": "agent-proposed from corpus text, human-reviewed: pending",
+      "criteria_version": "v2",
+      "labeled_on": "2026-12-09",
+      "source_commit": "0b3ceef",
+      "supporting_chunk_ids": [
+        "ashtanga_hridaya_vidyanath_illustrated_pdf_94_P1",
+        "ashtanga_hridaya_vidyanath_illustrated_pdf_95_P0",
+        "sushruta_samhita_vol_1_pdf_139_P0",
+        "sushruta_samhita_vol_1_pdf_144_P0"
+      ],
+      "reviewed_by": null
+    }
+  }
+]
