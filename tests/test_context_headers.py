@@ -15,6 +15,7 @@ from src.ingestion.context_headers import (afi_monograph_spans, afi_uses_lists, 
 API = "Ayurvedic Pharmacopoeia of India"
 AFI = "Ayurvedic Formulary of India"
 SS = "Sushruta Samhita"
+AH = "Ashtanga Hridaya"
 
 
 def _pages(name, texts, source="doc.pdf"):
@@ -344,3 +345,88 @@ def test_afi_uses_list_ignores_references_and_ingredient_names():
     [(offset, uses)] = afi_uses_lists(text)
     assert offset == text.index("therapeutic") and "amavata" in uses
     assert "Kustha" not in uses and "Jvara" not in uses                   # the herb, and the chapter name
+
+
+# ── Ashtanga Hridaya ─────────────────────────────────────────────────
+
+def _headers_at_start(recs):
+    return [header_at(r["context"], 0) for r in recs]
+
+
+def test_ah_opening_starts_the_chapter_and_clears_the_item():
+    recs = annotate_context(_pages(AH, [
+        "1 AYUSKAMIYA ADHYAYA\n1 [Quest for Long Life]\nPreamble",
+        "4 Astanga Hrdavam: Sutra-sthana\nKala (Time):\nTime is the cause of all",
+        "DINACARYA ADHYAYA\n[ Daily Regimen ]\nAfter 'Ayuskamiya Adhyaya', now the daily regimen",
+        "Dinacarya Adhyaya : 2 27\nHence one should get up early",
+    ]))
+    assert _header_end(recs[1]) == f"{AH} > Sutrasthana, Ayuskamiya Adhyaya (1) > Kala (Time)"
+    assert _headers_at_start(recs)[2:] == [f"{AH} > Sutrasthana, Dinacarya Adhyaya (2)"] * 2
+
+
+def test_ah_misprinted_running_heads_do_not_move_the_chapter():
+    # The edition heads chapter 17 "Sneha-Vidhi Adhyaya : 16" and chapters
+    # 20 to 22 "Ascotananjana-Vidhi Adhyaya : 23". Openings number the
+    # chapters; a running head only names the chapter its number agrees with.
+    recs = annotate_context(_pages(AH, [
+        "1 AYUSKAMIYA ADHYAYA\n1 [Quest for Long Life]",
+        "DINACARYA ADHYAYA\n[ Daily Regimen ]",
+        "Rtucarya Adhyaya : 3 27\nbody of chapter two",
+        "Dinacarya Adhyaya : 2 29\nmore of chapter two",
+        "RTUCARYA ADHYAYA\n[Seasonal Regimen]",
+    ]))
+    heads = _headers_at_start(recs)
+    assert heads[1:4] == [f"{AH} > Dinacarya Adhyaya (2)"] * 3
+    assert heads[4] == f"{AH} > Rtucarya Adhyaya (3)"        # no running head: its opening title
+
+
+def test_ah_chapter_with_garbled_title_is_named_by_the_next_opening():
+    recs = annotate_context(_pages(AH, [
+        "1 AYUSKAMIYA ADHYAYA\n1 [Quest for Long Life]",
+        "26^\nO ASTRA-VIDHI\nADHYAYA\n[Application of Sharp Instruments]",
+        "OIR A V YADH A-VIDHI ADHYAYA [Venesection] After 'Sastra-vidhi Adhyaya', venesection",
+    ]))
+    heads = _headers_at_start(recs)
+    # "26" is too far ahead of chapter 1 to be read as the number.
+    assert heads[1] == f"{AH} > Sastra-Vidhi Adhyaya (2)"
+    assert heads[2] == f"{AH} > Oir Yadh A-Vidhi Adhyaya (3)"
+
+
+def test_ah_opening_number_close_ahead_is_kept():
+    # An opening lost to OCR leaves a gap; the printed number closes it.
+    recs = annotate_context(_pages(AH, [
+        "1 AYUSKAMIYA ADHYAYA\n1 [Quest for Long Life]",
+        "4\nROGANUTPADANIYA ADHYAYA\n[Prevention of Diseases]",
+    ]))
+    assert _header_end(recs[1]) == f"{AH} > Roganutpadaniya Adhyaya (4)"
+
+
+def test_ah_sthana_comes_from_the_running_head_not_body_text():
+    recs = annotate_context(_pages(AH, [
+        "1 AYUSKAMIYA ADHYAYA\n1 [Quest for Long Life]",
+        "24 Astanga Hrdavam: Sutra-sthana\n" + "x " * 50 + "The Nidana Sthana and Cikitsa Sthana follow.",
+    ]))
+    assert _header_end(recs[1]) == f"{AH} > Sutrasthana, Ayuskamiya Adhyaya (1)"
+
+
+def test_ah_back_matter_gets_its_own_heading_and_no_items():
+    recs = annotate_context(_pages(AH, [
+        "OA KSARA-AG\nV/ ADHYAYA\nAGNIKARMA-VIDHI\n[Caustic Alkalies]\nGuda arsas (Hemorrhoids):\npiles",
+        "ANNEXURE\n• Important essay & short questions",
+        "ANNEXURE:VI\nGlossary\nApaci (Scrofula):\nA chronic swelling",
+        "Annexure: II 487\nKamala (Jaundice):\nyellow discolouration",
+        "INDEX\nAbhakta 220 Advantages of oleation therapy 265",
+    ]))
+    assert _header_end(recs[0]).endswith("> Guda arsas (Hemorrhoids)")
+    assert [_header_end(r) for r in recs[1:]] == [
+        f"{AH} > Annexures", f"{AH} > Annexure VI", f"{AH} > Annexure VI", f"{AH} > Index"]
+
+
+def test_ah_new_sthana_restarts_chapter_numbering():
+    recs = annotate_context(_pages(AH, [
+        "1 AYUSKAMIYA ADHYAYA\n1 [Quest for Long Life]\nAstanga Hrdayam: Sutra-sthana",
+        "DINACARYA ADHYAYA\n[ Daily Regimen ]",
+        "Astanga Hrdayam: Nidana-sthana\n1 SARVAROGANIDANA ADHYAYA [Causes of All Diseases]",
+    ]))
+    assert _header_end(recs[1]) == f"{AH} > Sutrasthana, Dinacarya Adhyaya (2)"
+    assert _header_end(recs[2]) == f"{AH} > Nidanasthana, Sarvaroganidana Adhyaya (1)"

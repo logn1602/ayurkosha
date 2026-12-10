@@ -18,8 +18,10 @@ Structure is read per work from the markers its pages actually carry:
   - Formulary: "5:2 KAISORA GUGGULU (Bhaisajyaratnavali…)" opens a
     formulation; "GROUP No. 5 GUGGULU" opens a section.
   - Sushruta: "Chap. IX.] CHIKITSASTHANAM" running heads / "CHAPTER XLIV."
-  - Ashtanga Hridaya (English): "Dinacarya Adhyaya : 2" running heads and
-    "Amalaki (Emblica officinalis):" drug entries.
+  - Ashtanga Hridaya (English): chapter openings ("ROGANUTPADANIYA ADHYAYA
+    [Prevention of Diseases]") number the chapters, "Dinacarya Adhyaya : 2"
+    running heads name them, and "Amalaki (Emblica officinalis):" entries are
+    items. Annexures, glossary and index are headed by their own headings.
 Items and sections carry forward across pages until the next marker, so a
 chunk on page 3 of a monograph still knows its herb.
 
@@ -32,6 +34,7 @@ Build this in: Phase 7 (retrieval quality)
 from __future__ import annotations
 
 import re
+from collections import Counter
 from typing import Any
 
 from config.settings import settings
@@ -139,6 +142,29 @@ _SS_STHANA_RE = re.compile(
 _AH_ADHYAYA_RE = re.compile(r"([A-Z][A-Za-z\-]+(?: [A-Z][A-Za-z\-]+){0,3})\s+Adhyaya\s*:\s*(\d{1,2})\b")
 _AH_STHANA_RE = re.compile(r"(Sutra|Sarira|Sharira|Nidana|Cikitsa|Kalpa|Uttara)\s*-?\s*sthana", re.I)
 _AH_DRUG_RE = re.compile(r"^\s*([A-Z][a-z]{2,20}(?: [a-z]{2,15})?)\s*\(([A-Z][A-Za-z .]{3,40})\)\s*:", re.M)
+# Running heads ("Dinacarya Adhyaya : 2", "Astanga Hrdayam: Sutra-sthana") sit
+# at the top of a page. Further down, the same words are body text ("the
+# Nidana Sthana deals with ..."), which must not move the header.
+_AH_RUNNING_HEAD_CHARS = 80
+# Every chapter opens at the top of a page with its upper-case title and the
+# English title in brackets: "4\nROGANUTPADANIYA ADHYAYA\n[Prevention of
+# Diseases]". OCR splits the title across lines, spaces out the drop cap
+# ("S ODHANADIGAN A SANGRAHA") or misreads it ("O ASTRA-VIDHI"), and usually
+# drops the number, so an opening is told by "ADHYAYA ... [" alone.
+_AH_OPENING_RE = re.compile(r"\bADHYAYA\b[^\[\]]{0,40}\[")
+_AH_OPENING_NUMBER_RE = re.compile(r"^\W*(\d{1,2})\b")
+_AH_CHAPTER_MAX_STEP = 3
+# An opening page often names the chapter that just ended: "After 'Sastra-vidhi
+# Adhyaya', now ...".
+_AH_PREVIOUS_RE = re.compile(r"After\s*['‘’`\"]\s*([A-Za-z][A-Za-z\- ]{2,40}?)\s*Ad")
+_AH_PREVIOUS_WINDOW = 600
+_AH_TITLE_WORDS_RE = re.compile(r"[A-Z][A-Z\-]{2,}(?:\s+[A-Z][A-Z\-]{2,})*")
+# Back matter: a divider page, annexures (essay questions, slokas, tables,
+# herb index, glossary), the Maulika Siddhanta essay, the index. Its
+# upper-case headings open a page ("ANNEXURE: IV", a bare "ANNEXURE" on the
+# divider); the odd-page running head "Annexure: II" is mixed case.
+_AH_BACK_MATTER_RE = re.compile(
+    r"^\W{0,5}(?:ANNEXURE\b(?:\s*:?\s*([IVX]+)\b)?|(MAULIKA SIDDHANTA|INDEX|SYLLABUS|ABOUT THE BOOK)\b)")
 
 _STHANA_NAMES = {"sutra": "Sutrasthana", "nidana": "Nidanasthana", "sharira": "Sharirasthana",
                  "sarira": "Sharirasthana", "chikitsa": "Chikitsasthana", "chikitsita": "Chikitsasthana",
@@ -329,12 +355,102 @@ def _marks(text: str, text_name: str | None) -> tuple[list[tuple[int, str]], lis
                  if m.start() < _SS_RUNNING_HEAD_CHARS and not any(abs(m.start() - o) < 25 for o, _ in openings)]
         sections = ([(off, ("sthana", s)) for off, s in sthanas]
                     + [(off, ("chapter_raw", c)) for off, c in openings + heads])
-    elif text_name == "Ashtanga Hridaya":
-        sections = [(m.start(), ("adhyaya", f"{_title(m.group(1))} Adhyaya ({int(m.group(2))})"))
-                    for m in _AH_ADHYAYA_RE.finditer(text)]
-        sections += [(m.start(), ("sthana", _sthana(m.group(1)))) for m in _AH_STHANA_RE.finditer(text)]
-        items = [(m.start(), f"{m.group(1).strip()} ({m.group(2).strip()})") for m in _AH_DRUG_RE.finditer(text)]
     return sorted(sections, key=lambda x: x[0]), sorted(items, key=lambda x: x[0])
+
+
+def _hyphen_title(name: str) -> str:
+    """'SVEDA-VIDHI' / 'Sweda-vidhi' -> 'Sveda-Vidhi' / 'Sweda-Vidhi', like the running heads print."""
+    return " ".join("-".join(part.capitalize() for part in word.split("-")) for word in name.split())
+
+
+def _ah_opening(text: str) -> tuple[int | None, str] | None:
+    """(printed chapter number or None, title text) if the page opens a chapter."""
+    m = _AH_OPENING_RE.search(text[:_AH_RUNNING_HEAD_CHARS])
+    if not m:
+        return None
+    number = _AH_OPENING_NUMBER_RE.match(text)
+    return (int(number.group(1)) if number else None), text[:m.start()]
+
+
+def _ah_page_marks(records: list[dict[str, Any]]) -> dict[int, tuple[list, list]]:
+    """(section_marks, item_marks) for every Ashtanga Hridaya page, keyed by id(record).
+
+    Worked out per book, because a chapter's name can come from later pages.
+    A chapter opening moves the chapter on and clears the item; it jumps to
+    its printed number when OCR kept one up to 3 chapters ahead. Running
+    heads never move the chapter: the edition misprints whole runs of them
+    (chapter 17's pages are headed "Sneha-Vidhi Adhyaya : 16", chapters 20
+    to 22 "Ascotananjana-Vidhi Adhyaya : 23"). They name a chapter only when
+    their number agrees with it. A chapter is named by its most frequent
+    agreeing running head; failing that, by the next opening ("After
+    'Sastra-vidhi Adhyaya' ..."); failing that, by its own opening title.
+    From the first back-matter heading on, each heading is the section and
+    there are no items (glossary entries look like drug entries).
+    """
+    by_source: dict[str, list[dict[str, Any]]] = {}
+    for record in records:
+        meta = record.get("metadata", {})
+        if meta.get("text_name") == "Ashtanga Hridaya":
+            by_source.setdefault(meta.get("source", ""), []).append(record)
+    out: dict[int, tuple[list, list]] = {}
+    for recs in by_source.values():
+        sthana, run, chapter, back = None, 0, 0, False     # run: which sthana, counting from 0
+        heads: dict[tuple, Counter] = {}
+        previous: dict[tuple, str] = {}
+        titles: dict[tuple, str] = {}
+        pages = []
+        for record in recs:
+            text = record.get("text", "")
+            heading = _AH_BACK_MATTER_RE.match(text)
+            if heading or back:
+                sections = []
+                if heading:
+                    roman, other = heading.groups()
+                    sections = [(0, _title(other) if other else f"Annexure {roman}" if roman else "Annexures")]
+                pages.append((record, sections, [(0, "")] if heading and not back else []))
+                back = True
+                continue
+            top = text[:_AH_RUNNING_HEAD_CHARS]
+            sections = []
+            items = [(m.start(), f"{m.group(1).strip()} ({m.group(2).strip()})") for m in _AH_DRUG_RE.finditer(text)]
+            sthanas = [_sthana(m.group(1)) for m in _AH_STHANA_RE.finditer(top)]
+            if sthanas and sthanas[0] != sthana:
+                if sthana is None:                  # the first sthana named: nothing to restart
+                    sections.append((0, ("sthana", sthanas[0])))
+                else:
+                    run, chapter = run + 1, 0
+                    sections.append((0, ("sthana_change", sthanas[0])))
+                sthana = sthanas[0]
+            opening = _ah_opening(text)
+            if opening:
+                number, title = opening
+                ended = _AH_PREVIOUS_RE.search(text[:_AH_PREVIOUS_WINDOW])
+                if ended and chapter:
+                    previous[(run, chapter)] = ended.group(1)
+                ahead = number is not None and chapter < number <= chapter + _AH_CHAPTER_MAX_STEP
+                chapter = number if ahead else chapter + 1
+                titles[(run, chapter)] = title
+                sections.append((0, ("chapter", (run, chapter))))
+                items.insert(0, (0, ""))
+            for m in _AH_ADHYAYA_RE.finditer(top):
+                if int(m.group(2)) == chapter:
+                    heads.setdefault((run, chapter), Counter())[_title(m.group(1))] += 1
+            pages.append((record, sections, items))
+
+        def label(key: tuple) -> str:
+            if key in heads:
+                name = heads[key].most_common(1)[0][0]
+            elif key in previous:
+                name = _hyphen_title(previous[key])
+            else:
+                name = _hyphen_title(" ".join(_AH_TITLE_WORDS_RE.findall(titles[key])))
+            return f"{name} Adhyaya ({key[1]})".strip()
+
+        for record, sections, items in pages:
+            sections = [(off, ("adhyaya", label(mark[1]))) if isinstance(mark, tuple) and mark[0] == "chapter"
+                        else (off, mark) for off, mark in sections]
+            out[id(record)] = (sections, sorted(items, key=lambda x: x[0]))
+    return out
 
 
 def annotate_context(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -347,12 +463,16 @@ def annotate_context(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if not settings.contextual_chunk_headers:
         return records
     carry: dict[str, dict[str, Any]] = {}
+    ah_marks = _ah_page_marks(records)
     for record in records:
         meta = record.get("metadata", {})
         source, name = meta.get("source", ""), meta.get("text_name")
         state = carry.setdefault(source, {"section": "", "parts": {}, "item": ""})
-        sections, items = _marks(record.get("text", ""), name)
-        sections = _resolve_chapters(sections, state["parts"])
+        if id(record) in ah_marks:
+            sections, items = ah_marks[id(record)]
+        else:
+            sections, items = _marks(record.get("text", ""), name)
+            sections = _resolve_chapters(sections, state["parts"])
         record["context"] = {"work": name or "", "section_in": state["section"], "parts_in": dict(state["parts"]),
                              "item_in": state["item"], "sections": sections, "items": items}
         for _, label in sections:
@@ -502,6 +622,7 @@ def _apply_section(parts: dict[str, Any], label) -> str:
         if kind == "sthana_change":          # new sthana: chapter numbering restarts
             kind = "sthana"
             parts.pop("chapter", None)
+            parts.pop("adhyaya", None)
         parts[kind] = value
         bits = [parts.get("sthana"), f"Chapter {parts['chapter']}" if parts.get("chapter") else None, parts.get("adhyaya")]
         return ", ".join(b for b in bits if b)
