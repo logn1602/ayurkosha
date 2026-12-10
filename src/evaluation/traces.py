@@ -5,10 +5,13 @@ any label file with zero API calls, and without the index or stores it ran on.
 
 Each run writes a JSONL file next to its JSON results:
 
-  line 1    {"type": "run", ...}       config, index, text flags, retrieval
-                                       params, labels file + sha256, start
-                                       timestamp, status, questions completed
-                                       and the run's own summary
+  line 1    {"type": "run", ...}       config, index, what the stores contain
+                                       (detected from them, not from settings),
+                                       the query settings and any mismatch
+                                       between the two, retrieval params,
+                                       labels file + sha256, start timestamp,
+                                       status, questions completed and the
+                                       run's own summary
   line 2..  {"type": "question", ...}  id, question, config, the gold sources
                                        used, and the ranked candidates at each
                                        stage: "fused" (RRF), "rerank", "mmr"
@@ -42,12 +45,10 @@ from pathlib import Path
 from typing import Any
 
 from config.settings import settings
-from src.evaluation import retrieval_metrics
+from src.evaluation import retrieval_metrics, store_contents
 from src.evaluation.aggregate import aggregate
 
 STAGE_SCORE_KEYS = {"fused": "rrf_score", "rerank": "rerank_score", "mmr": "rerank_score"}
-TEXT_FLAGS = ("apply_font_char_map", "bm25_fold_diacritics", "split_glued_ocr_words", "contextual_chunk_headers",
-              "exclude_charaka", "exclude_ah_srikantha_murthy", "exclude_ah_sanskrit_commentaries")
 RETRIEVAL_PARAMS = ("semantic_retrieve_n", "bm25_retrieve_n", "rrf_k", "rerank_first_pass_n", "top_k_final")
 
 
@@ -89,13 +90,6 @@ def question_trace(item: dict[str, Any], config_name: str, retrieved: dict[str, 
     }
 
 
-def text_flags() -> dict[str, Any]:
-    """The current corpus text flags, as a run header records them."""
-    from src.utils.transliterate import ENGLISH_TOP_N
-
-    return {**{f: getattr(settings, f) for f in TEXT_FLAGS}, "romanization_english_top_n": ENGLISH_TOP_N}
-
-
 def retrieval_params() -> dict[str, Any]:
     """The current retrieval parameters, as a run header records them."""
     return {p: getattr(settings, p) for p in RETRIEVAL_PARAMS}
@@ -103,15 +97,23 @@ def retrieval_params() -> dict[str, Any]:
 
 def run_metadata(config: dict[str, Any], dataset_path: str | Path, n_questions: int,
                  status: str, summary: dict[str, Any], timestamp: str | None = None,
-                 completed: int | None = None, resumed_at: list[str] | None = None) -> dict[str, Any]:
+                 completed: int | None = None, resumed_at: list[str] | None = None,
+                 stores: dict[str, Any] | None = None) -> dict[str, Any]:
     """The run header. ``timestamp`` is when the run started (default: now);
-    ``completed`` counts the questions finished so far (default: all)."""
+    ``completed`` counts the questions finished so far (default: all).
+
+    How the corpus was built is recorded under ``stores``, as detected from
+    the stores themselves (store_contents.describe_stores), never from
+    settings; ``query_settings`` are the settings the queries ran with, and
+    ``store_query_mismatches`` lists where the two disagree.
+    """
+    query = store_contents.query_settings()
     meta = {
         "type": "run",
         "timestamp": timestamp or datetime.now().isoformat(timespec="seconds"),
         "config": config,
         "index": settings.pinecone_index_name,
-        "text_flags": text_flags(),
+        "query_settings": query,
         "retrieval_params": retrieval_params(),
         "labels_file": str(dataset_path),
         "labels_sha256": labels_sha256(dataset_path),
@@ -120,6 +122,9 @@ def run_metadata(config: dict[str, Any], dataset_path: str | Path, n_questions: 
         "status": status,
         "summary": summary,
     }
+    if stores is not None:
+        meta["stores"] = stores
+        meta["store_query_mismatches"] = store_contents.query_mismatches(stores, query)
     if resumed_at:
         meta["resumed_at"] = list(resumed_at)
     return meta

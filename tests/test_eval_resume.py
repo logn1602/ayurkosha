@@ -8,6 +8,7 @@ partway through a run and the resume after it can be checked end to end.
 Run: python -m pytest tests/test_eval_resume.py
 """
 
+import copy
 import importlib.util
 import json
 from pathlib import Path
@@ -17,8 +18,10 @@ import pytest
 from config.settings import settings
 from src.evaluation import run_eval as re_mod
 from src.evaluation.traces import read_trace
+from src.ingestion.bm25_store import BUILD_FLAGS
 from src.ingestion.embedder import CohereQuotaExhausted
 from src.utils.anthropic_errors import AnthropicAccountError
+from tests.conftest import FAKE_STORES
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -330,6 +333,37 @@ def test_out_of_credits_in_hyde_stops_before_that_questions_rerank(stack, monkey
     assert stack.reranked == []                                    # HyDE runs before the rerank
 
 
+# ── the header records what the stores contain ────────────────────────
+
+def test_header_records_the_detected_stores_and_mismatches(stack, run_stores, monkeypatch):
+    run_stores["text_flags"].update({flag: False for flag in BUILD_FLAGS})     # an old, unfolded build
+    run_stores["sources"]["charaka_samhita_pv_sharma.pdf"] = 6168
+    monkeypatch.setattr(settings, "bm25_fold_diacritics", True)                # queries fold
+    monkeypatch.setattr(settings, "exclude_charaka", True)                     # settings claim an exclusion
+    payload = _run(stack)
+    _, meta, _ = _files(Path(payload["saved_to"]))
+    assert meta["stores"]["text_flags"]["exclude_charaka"] is False            # from the stores, not settings
+    assert "charaka_samhita_pv_sharma.pdf" in meta["stores"]["sources"]
+    assert meta["query_settings"]["bm25_fold_diacritics"] is True
+    assert len(meta["store_query_mismatches"]) == 1
+    assert "built with False" in meta["store_query_mismatches"][0]
+
+
+def test_resume_refuses_when_the_stores_changed(stack, run_stores):
+    path, _ = _crash_at(stack)
+    run_stores["bm25_chunks"], run_stores["pinecone"]["vectors"] = 22718, 22718   # re-ingest promoted meanwhile
+    stack.reranked.clear()
+    with pytest.raises(re_mod.ResumeMismatch, match=r"stores changed since the run started \(bm25_chunks"):
+        _run(stack, resume=path)
+    assert stack.reranked == []
+
+
+def test_resume_tolerates_an_unknown_pinecone_count(stack, run_stores):
+    path, _ = _crash_at(stack)
+    run_stores["pinecone"]["vectors"] = None                       # Pinecone didn't answer this time
+    assert _run(stack, resume=path)["status"] == "VALID"
+
+
 def test_resume_settings_come_from_the_saved_run(stack):
     path, _ = _crash_at(stack, pipeline="rerank_mmr", config_name="my_mmr")
     kw = re_mod.resume_settings(path)
@@ -372,7 +406,9 @@ def comparison(stack, monkeypatch, tmp_path):
         monkeypatch.setattr(settings, flag, True)          # restored at teardown ("before" turns them off)
     monkeypatch.setattr(rc, "PROJECT_ROOT", tmp_path)
     monkeypatch.setattr(rc, "RUNS_DIR", tmp_path / "runs")
-    monkeypatch.setattr(rc, "_local_stores", lambda: (100, False))
+    old_build = {**copy.deepcopy(FAKE_STORES), "bm25_chunks": 100,
+                 "text_flags": {flag: False for flag in BUILD_FLAGS}}      # what the before phase expects
+    monkeypatch.setattr(rc, "_local_stores", lambda: copy.deepcopy(old_build))
     monkeypatch.setattr(rc, "_index_vector_count", lambda name: 100)
     monkeypatch.setattr(rc, "_count_cached_queries", lambda questions: len(questions))
 

@@ -116,6 +116,22 @@ def ensure_index(name: str | None = None, wait: bool = True):
     return pc.Index(name)
 
 
+def index_vector_count(name: str | None = None) -> int:
+    """Vector count of an existing index (never creates one).
+
+    Raises:
+        LookupError: the index doesn't exist.
+    """
+    pc = _get_client()
+    name = name or settings.pinecone_index_name
+    if name not in _index_names(pc):
+        raise LookupError(f"Pinecone index '{name}' does not exist.")
+    stats = _with_retry(pc.Index(name).describe_index_stats, what="describe_index_stats",
+                        retry_if=is_transient_error)
+    count = stats.get("total_vector_count") if isinstance(stats, dict) else getattr(stats, "total_vector_count", 0)
+    return int(count or 0)
+
+
 def _sanitize_metadata(meta: dict[str, Any]) -> dict[str, Any]:
     """Coerce metadata to Pinecone-allowed types (str/number/bool/list[str]).
 

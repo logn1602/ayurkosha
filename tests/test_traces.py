@@ -75,7 +75,11 @@ def test_trace_records_run_metadata_and_every_stage(fake_stack):
     assert meta["config"] == {"name": "rerank_mmr", "pipeline": "rerank_mmr", "use_hyde": False,
                               "mode": "retrieval", "k": 2, "judge": False}
     assert meta["labels_sha256"] == labels_sha256(dataset) and meta["index"] and meta["timestamp"]
-    assert {"bm25_fold_diacritics", "contextual_chunk_headers", "romanization_english_top_n"} <= set(meta["text_flags"])
+    assert set(meta["query_settings"]) == {"bm25_fold_diacritics", "contextual_chunk_headers",
+                                           "romanization_english_top_n"}
+    assert "text_flags" not in meta                     # build flags come from the stores, not settings
+    assert meta["stores"]["sources"] == {"api_all_volume.pdf": 3}          # tests/conftest.py's fake stores
+    assert meta["store_query_mismatches"] == []
     assert meta["summary"] == payload["summary"]
     q1 = qtraces[0]
     assert (q1["id"], q1["config"], q1["scored_stage"]) == ("q1", "rerank_mmr", "mmr")

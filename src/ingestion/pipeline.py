@@ -36,15 +36,18 @@ logger = logging.getLogger(__name__)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
+_EXCLUSION_REASONS = {
+    "exclude_charaka": "English translation OCR'd as Devanagari; needs re-OCR",
+    "exclude_ah_srikantha_murthy": "English book OCR'd with a Hindi engine (unusable text layer)",
+    "exclude_ah_sanskrit_commentaries": "Devanagari-only; English queries can't match it",
+}
+
+
 def excluded_reason(filename: str) -> str | None:
     """Why a source file is skipped at ingestion (per the exclude_* settings), or None."""
-    name = filename.lower()
-    if settings.exclude_charaka and metadata.infer_text_name(name) == "Charaka Samhita":
-        return "exclude_charaka: English translation OCR'd as Devanagari; needs re-OCR"
-    if settings.exclude_ah_srikantha_murthy and name.startswith("ashtanga_hridaya_srikantha_murthy"):
-        return "exclude_ah_srikantha_murthy: English book OCR'd with a Hindi engine (unusable text layer)"
-    if settings.exclude_ah_sanskrit_commentaries and name.startswith("ashtanga_hridaya_sanskrit_commentaries"):
-        return "exclude_ah_sanskrit_commentaries: Devanagari-only; English queries can't match it"
+    flag = metadata.exclusion_flag(filename)
+    if flag and getattr(settings, flag):
+        return f"{flag}: {_EXCLUSION_REASONS[flag]}"
     return None
 
 

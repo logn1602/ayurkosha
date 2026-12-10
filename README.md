@@ -64,6 +64,8 @@ Results are saved after every question, so a run stopped by a quota error, a net
 what it finished, and `--resume` runs only the rest. Pinecone queries and Cohere reranks retry transient
 network errors with backoff. An exhausted Cohere monthly quota stops the run at once, and so does a Claude
 credit, billing or API key error (in generation, the judge or HyDE), so no reranks are spent after it.
+Each run header records what the stores actually hold, read from the data rather than from settings, and a
+resume refuses to continue on stores that changed.
 
 ## Grounding & Safety
 

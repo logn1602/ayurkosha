@@ -17,7 +17,12 @@ passages vary run to run.
 Before running, the phase is checked against the data it would read: the
 Pinecone vector count must equal the local BM25 chunk count, and the stores
 must be the right generation (old: no context headers; new: headers). A
-mismatch, e.g. new stores with the old index, aborts.
+mismatch, e.g. new stores with the old index, aborts. What the stores contain
+is detected from the data (src/evaluation/store_contents.py: source files,
+headers, font map, BM25 folding and splitting), printed in the dry run and
+recorded in every run header and comparison.json; the phase also aborts if
+the query settings don't match the store build (e.g. folded queries on an
+unfolded index).
 
 Each phase saves everything to a tracked folder, data/eval/runs/<phase>_<ts>/:
 every run's results + retrieval trace (ranked candidates per stage, per
@@ -62,6 +67,8 @@ except (AttributeError, ValueError):  # pragma: no cover
 from config.settings import settings
 from src.evaluation.run_eval import (DEFAULT_DATASET, PROJECT_ROOT, ResumeMismatch, load_checkpoint, load_dataset,
                                      run_eval)
+from src.evaluation.store_contents import (COUNT_TOLERANCE, describe_stores, query_mismatches, query_settings,
+                                           summary_line)
 from src.evaluation.traces import (load_gold_passages, load_labels, per_question_table, read_trace,
                                    read_trace_header, rescore, summary_table)
 from src.ingestion import embedder
@@ -127,7 +134,7 @@ def full_budget(n_questions: int, cached_queries: int, hyde_runs: int = 3) -> di
             "total": total, "margin": TRIAL_CALLS_PER_MONTH - total, "claude_haiku": after["claude_haiku"]}
 
 
-COUNT_TOLERANCE = 0.005   # the live index holds 1 stray vector (46,827 vs 46,826 chunks)
+# COUNT_TOLERANCE (store_contents): the live index holds 1 stray vector (46,827 vs 46,826 chunks).
 
 
 def consistency_error(phase: str, n_vectors: int, n_chunks: int, stores_have_headers: bool) -> str | None:
@@ -146,21 +153,23 @@ def consistency_error(phase: str, n_vectors: int, n_chunks: int, stores_have_hea
     return None
 
 
-def _local_stores() -> tuple[int, bool]:
+def _local_stores() -> dict | None:
+    """What the local BM25 store contains, detected from it (offline); None if it isn't built."""
     from src.ingestion.bm25_store import load_bm25_index
-    chunks = load_bm25_index().chunks
-    return len(chunks), any(c.get("metadata", {}).get("context_header") for c in chunks)
+    try:
+        index = load_bm25_index()
+    except FileNotFoundError:
+        return None
+    return describe_stores(index)
 
 
 def _index_vector_count(name: str) -> int:
     """Vector count of an existing index (never creates one)."""
     from src.ingestion import pinecone_store
-    pc = pinecone_store._get_client()
-    if name not in pinecone_store._index_names(pc):
-        raise SystemExit(f"Pinecone index '{name}' does not exist (check PINECONE_INDEX_NAME in .env).")
-    stats = pc.Index(name).describe_index_stats()
-    count = stats.get("total_vector_count") if isinstance(stats, dict) else getattr(stats, "total_vector_count", 0)
-    return int(count or 0)
+    try:
+        return pinecone_store.index_vector_count(name)
+    except LookupError as exc:
+        raise SystemExit(f"{exc} (check PINECONE_INDEX_NAME in .env).") from exc
 
 
 def _count_cached_queries(questions: list[str]) -> int:
@@ -279,7 +288,14 @@ def main():
     print("=" * 60)
     print("Configs: " + ", ".join(f"{c} x{runs_for(c, args.hyde_runs)}" for c in configs)
           + f"  |  Questions: {len(questions)}  |  Index: {settings.pinecone_index_name}")
-    print("Text flags: " + ", ".join(f"{f}={getattr(settings, f)}" for f in NEW_TEXT_FLAGS))
+    print("Query settings: " + ", ".join(f"{f}={getattr(settings, f)}" for f in NEW_TEXT_FLAGS))
+    stores = _local_stores()
+    if stores is None:
+        print("Stores: no local BM25 store found (run ingestion first).")
+    else:
+        print(f"Stores (detected from the data, recorded in each run header): {summary_line(stores)}")
+        for problem in query_mismatches(stores, query_settings()):
+            print(f"  MISMATCH: {problem}")
     if resume_dir:
         print(f"Resuming {resume_dir}:")
         for name in configs:
@@ -299,10 +315,17 @@ def main():
         return
 
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
-    n_chunks, has_headers = _local_stores()
-    err = consistency_error(args.phase, _index_vector_count(settings.pinecone_index_name), n_chunks, has_headers)
+    if stores is None:
+        sys.exit("Aborting: no local BM25 store (data/cache/bm25_index.pkl); run ingestion first.")
+    vectors = _index_vector_count(settings.pinecone_index_name)
+    err = consistency_error(args.phase, vectors, stores["bm25_chunks"],
+                            bool(stores["text_flags"]["contextual_chunk_headers"]))
     if err:
         sys.exit(f"Aborting: {err}")
+    stores["pinecone"].update(vectors=vectors, matches_bm25_chunk_count=True)    # counts agree (checked above)
+    mismatches = query_mismatches(stores, query_settings())
+    if mismatches:
+        sys.exit("Aborting: the queries would not run the way these stores were built: " + "; ".join(mismatches))
 
     before_dir = latest_phase_dir("before", complete=True) if args.phase == "after" else None
     phase_dir = resume_dir or RUNS_DIR / f"{args.phase}_{datetime.now():%Y%m%d_%H%M%S}"
@@ -343,7 +366,7 @@ def main():
     (phase_dir / "per_question.md").write_text("\n".join(doc) + "\n", encoding="utf-8")
     (phase_dir / "comparison.json").write_text(json.dumps(
         {"phase": args.phase, "index": settings.pinecone_index_name,
-         "flags": {f: getattr(settings, f) for f in NEW_TEXT_FLAGS}, "hyde_runs": args.hyde_runs,
+         "flags": {f: getattr(settings, f) for f in NEW_TEXT_FLAGS}, "stores": stores, "hyde_runs": args.hyde_runs,
          "labels_file": args.dataset, "before_dir": str(before_dir) if before_dir else None,
          "summaries": summaries, "trace_files": files}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nSaved to {phase_dir}. Commit it so this run can always be rescored:")
