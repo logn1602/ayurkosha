@@ -69,10 +69,11 @@ _herb_entries: list[dict[str, Any]] | None = None
 def _load_herb_entries() -> list[dict[str, Any]]:
     """Return one entry per herb: {"display", "variants", "match_variants"}.
 
-    ``variants`` is every name (lowercased) for sentence-level relevance;
-    ``match_variants`` is the subset long enough (>= _MIN_VARIANT_LEN) to use as
-    a whole-word trigger when scanning an answer. Grouping by plant here is what
-    collapses the old "30 entries for ~6 herbs" explosion.
+    ``variants`` is every name, in its spelling-insensitive ``_match_form``,
+    for sentence-level relevance; ``match_variants`` is the subset whose name
+    is long enough (>= _MIN_VARIANT_LEN) to use as a whole-word trigger when
+    scanning an answer. Grouping by plant here is what collapses the old
+    "30 entries for ~6 herbs" explosion.
     """
     global _herb_entries
     if _herb_entries is not None:
@@ -106,8 +107,9 @@ def _load_herb_entries() -> list[dict[str, Any]]:
         # Display name: prefer the first Sanskrit name, else the JSON key.
         sanskrit = entry.get("sanskrit") or []
         display = sanskrit[0] if sanskrit else key.replace("_", " ").title()
-        variants = {n.lower() for n in names}
-        match_variants = {v for v in variants if len(v) >= _MIN_VARIANT_LEN}
+        forms = {n: _match_form(n) for n in names}
+        variants = {f for f in forms.values() if f}
+        match_variants = {f for n, f in forms.items() if f and len(n) >= _MIN_VARIANT_LEN}
         entries.append({
             "display": display,
             "variants": frozenset(variants),
@@ -118,16 +120,15 @@ def _load_herb_entries() -> list[dict[str, Any]]:
     return _herb_entries
 
 
-def _word_present(needle: str, haystack_low: str) -> bool:
-    """Whole-word, case-insensitive membership test."""
-    return re.search(rf"\b{re.escape(needle)}\b", haystack_low) is not None
-
-
 def mentioned_herb_entries(answer: str) -> list[dict[str, Any]]:
-    """Herb entries (one per plant) whose name appears as a word in the answer."""
-    low = answer.lower()
+    """Herb entries (one per plant) named in the answer, in any spelling.
+
+    Whole-word: a name must match a full run of words in the answer's
+    ``_match_form``, so "Amla" is found but "Amlapitta" is not.
+    """
+    padded = f" {_match_form(answer)} "
     return [e for e in _load_herb_entries()
-            if any(_word_present(v, low) for v in e["match_variants"])]
+            if any(f" {v} " in padded for v in e["match_variants"])]
 
 
 def find_mentioned_herbs(answer: str) -> list[str]:
@@ -137,6 +138,36 @@ def find_mentioned_herbs(answer: str) -> list[str]:
     canonical display name for each detected plant.
     """
     return [e["display"] for e in mentioned_herb_entries(answer)]
+
+
+_WORD_RE = re.compile(r"\S+")
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+
+def _match_form(text: str) -> str:
+    """Spelling-insensitive form of ``text`` for matching herb names.
+
+    Diacritics are folded, the text is lowercased and split into words, and
+    each Sanskrit-like word is replaced by its romanization key, as the BM25
+    tokenizer does. So "Aśvagandhā", "Asvagandha", "Ashvagandha" and
+    "Ashwagandha" all become "asvagandha", and "Śatāvarī" matches
+    "Shatavari". Common English words keep their spelling (see
+    synonym_loader.wants_romanization_key). Words are joined by single spaces.
+    """
+    from src.ingestion.synonym_loader import wants_romanization_key
+    from src.ingestion.text_cleanup import fold_diacritics
+    from src.utils.transliterate import romanization_key
+
+    words: list[str] = []
+    for raw in _WORD_RE.findall(text):
+        has_diacritics = not raw.isascii()
+        for token in _TOKEN_RE.findall(fold_diacritics(raw).lower()):
+            key = romanization_key(token)
+            if key != token and wants_romanization_key(
+                    token, frozenset({token}) if has_diacritics else frozenset(), key):
+                token = key
+            words.append(token)
+    return " ".join(words)
 
 
 def _relevant_sentences(text: str) -> list[str]:
@@ -171,8 +202,10 @@ def _herb_contraindications(
     for r in results:
         for sentence in _relevant_sentences(r.get("text", "")):
             low = sentence.lower()
-            # Must actually name this herb — filters procedure/OCR noise.
-            if not any(v in low for v in variants):
+            # Must actually name this herb (in any spelling), which filters
+            # procedure/OCR noise.
+            form = _match_form(sentence)
+            if not any(v in form for v in variants):
                 continue
             norm = " ".join(low.split())
             if norm in seen:
