@@ -7,6 +7,10 @@ here — these tests cover only the deterministic helpers.
 Run: python -m pytest tests/test_safety.py
 """
 
+import json
+
+import pytest
+
 from src.generation import safety
 from src.generation.safety import (
     _PRACTITIONER_DISCLAIMER,
@@ -69,3 +73,77 @@ def test_apply_safety_checks_flags_rasa_shastra_from_sources():
     answer = "Take this bhasma preparation daily."
     out = apply_safety_checks(answer, [])
     assert "expert preparation and supervision" in out
+
+
+# ── spelling-insensitive herb matching ───────────────────────────────
+
+@pytest.mark.parametrize("spelling", [
+    "Ashwagandha", "Asvagandha", "Ashvagandha", "Aśvagandhā", "AŚVAGANDHĀ", "Hayagandha",
+])
+def test_find_mentioned_herbs_matches_every_spelling(spelling):
+    # Popular, folded IAST, IAST and the Pharmacopoeia's Sanskrit synonym.
+    assert find_mentioned_herbs(f"{spelling} is a Rasayana.") == ["Ashwagandha"]
+
+
+@pytest.mark.parametrize("iast, display", [
+    ("Śatāvarī", "Shatavari"), ("Guḍūcī", "Guduchi"), ("Pippalī", "Pippali"),
+    ("Haridrā", "Haridra"), ("Gokṣura", "Gokshura"), ("Mañjiṣṭhā", "Manjistha"),
+    ("Śuṇṭhī", "Shunthi"), ("Vacā", "Vacha"), ("Bhṛṅgarāja", "Bhringaraja"),
+])
+def test_find_mentioned_herbs_matches_pharmacopoeia_iast(iast, display):
+    # Monograph titles as the Pharmacopoeia writes them.
+    assert display in find_mentioned_herbs(f"{iast} (Root)")
+
+
+_IAST_STYLE = (("sh", "ś"), ("ch", "c"), ("w", "v"), ("ee", "ī"), ("oo", "ū"), ("aa", "ā"))
+
+
+def _iast_style(name: str) -> str:
+    out = name.lower()
+    for popular, iast in _IAST_STYLE:
+        out = out.replace(popular, iast)
+    return out
+
+
+def test_every_herb_is_found_in_iast_style_spelling():
+    # For all herbs: each Sanskrit/Hindi trigger name, respelled the way IAST
+    # writes those sounds, still names its plant.
+    with open(safety.HERB_SYNONYMS_PATH, encoding="utf-8") as f:
+        herbs = json.load(f)
+    misses = []
+    for key, entry in herbs.items():
+        display = (entry.get("sanskrit") or [key])[0]
+        for name in (entry.get("sanskrit") or []) + (entry.get("hindi") or []):
+            if len(name) < safety._MIN_VARIANT_LEN:
+                continue
+            if display not in find_mentioned_herbs(f"Use {_iast_style(name)} daily."):
+                misses.append(f"{name} -> {_iast_style(name)}")
+    assert misses == []
+
+
+def test_find_mentioned_herbs_whole_word_after_folding():
+    # "Amla" is a herb name; "Amlapitta" (hyperacidity) is not.
+    assert find_mentioned_herbs("Amlapitta is hyperacidity.") == []
+
+
+def test_find_mentioned_herbs_leaves_english_words_alone():
+    # English words get no romanization key, so none folds onto a herb name.
+    assert find_mentioned_herbs("The ship reached the shore with wine and food.") == []
+
+
+def test_contraindication_sentence_in_iast_names_the_herb(monkeypatch):
+    from src.retrieval import semantic
+
+    monkeypatch.setattr(semantic, "semantic_search", lambda *a, **k: [
+        {"text": "It tastes bitter. Aśvagandhā is contraindicated in pregnancy."}])
+    entry = next(e for e in safety._load_herb_entries() if e["display"] == "Ashwagandha")
+    assert safety._herb_contraindications(entry, set()) == ["Aśvagandhā is contraindicated in pregnancy."]
+
+
+def test_contraindication_sentence_must_name_the_herb(monkeypatch):
+    from src.retrieval import semantic
+
+    monkeypatch.setattr(semantic, "semantic_search", lambda *a, **k: [
+        {"text": "Bhallātaka is contraindicated in pregnancy."}])
+    entry = next(e for e in safety._load_herb_entries() if e["display"] == "Ashwagandha")
+    assert safety._herb_contraindications(entry, set()) == []

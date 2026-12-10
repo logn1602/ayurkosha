@@ -36,7 +36,10 @@ def build_herb_synonyms() -> dict:
     """
     return {
         "ashwagandha": {
-            "sanskrit": ["Ashwagandha", "Vajigandha", "Balada", "Varahakarni"],
+            # Hayagandha: listed under Sanskrit names in the Pharmacopoeia monograph.
+            # Its spellings Asvagandha / Ashvagandha need no entry: they share
+            # Ashwagandha's romanization key (src/utils/transliterate.py).
+            "sanskrit": ["Ashwagandha", "Vajigandha", "Balada", "Varahakarni", "Hayagandha"],
             "latin": ["Withania somnifera"],
             "hindi": ["Asgandh"],
             "english": ["Indian Ginseng", "Winter Cherry"],
