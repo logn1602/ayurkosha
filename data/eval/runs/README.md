@@ -9,7 +9,12 @@ One folder per comparison phase, written by `scripts/run_comparison.py --phase <
 | `per_question.md` | summary table with Hit@6, Recall@6, **MRR@6** at **work level** (lenient: any chunk of a gold work) and **passage level** (strict: a chunk on one of the row's `gold_passages`, or ±1 page of one in the same file; no ±1 for the Formulary), plus work-level MRR@15 (n/a for rerank_mmr); then the rank of the first hit per question and config at each level, with `+`/`-`/`=` where rerank helps or hurts |
 | `comparison.json` | the phase's summaries (rescored against the labels at run time) |
 
-Commit each folder. The traces make a run independent of the index and stores it ran
+Both files are written as the run goes, one question at a time. If a phase stops (quota, network, Ctrl-C),
+`python scripts/run_comparison.py --phase <phase> --resume` shows what is left and what it will cost, and
+adding `--run` continues it in the same folder: finished runs are kept and a stopped run picks up at its
+next question. Only VALID runs go into `per_question.md` and `comparison.json`.
+
+Commit each folder once its phase has finished (it then has `comparison.json`). The traces make a run independent of the index and stores it ran
 on: `scripts/rescore.py` recomputes Hit@6, Recall@6 and MRR@6 at both levels, and MRR@15, against
 any label file with zero API calls.
 

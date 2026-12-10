@@ -33,8 +33,15 @@ Default is a DRY RUN: offline, prints the phase plan, the call estimate and
 the full budget (before + re-ingest + after). Pass --run to execute. Aborts
 on the first INVALID run (rerank skipped) or an exhausted Cohere quota.
 
+Every finished question is saved as it completes, so a stopped phase loses
+nothing: --resume continues the newest <phase>_* folder (or the one named),
+keeping finished runs and picking a stopped run up at its next question. With
+--resume and no --run, the dry run prints what is left and what it will cost.
+
 Run: python scripts/run_comparison.py --phase before          # plan only
      python scripts/run_comparison.py --phase before --run
+     python scripts/run_comparison.py --phase before --resume  # plan for what's left
+     python scripts/run_comparison.py --phase before --run --resume
      python scripts/run_comparison.py --phase after --run
 """
 
@@ -53,9 +60,10 @@ except (AttributeError, ValueError):  # pragma: no cover
     pass
 
 from config.settings import settings
-from src.evaluation.run_eval import DEFAULT_DATASET, PROJECT_ROOT, load_dataset, run_eval
-from src.evaluation.traces import (load_gold_passages, load_labels, per_question_table, read_trace, rescore,
-                                   summary_table)
+from src.evaluation.run_eval import (DEFAULT_DATASET, PROJECT_ROOT, ResumeMismatch, load_checkpoint, load_dataset,
+                                     run_eval)
+from src.evaluation.traces import (load_gold_passages, load_labels, per_question_table, read_trace,
+                                   read_trace_header, rescore, summary_table)
 from src.ingestion import embedder
 
 CONFIGS = {
@@ -81,7 +89,8 @@ def runs_for(config: str, hyde_runs: int) -> int:
     return hyde_runs if CONFIGS[config]["use_hyde"] else 1
 
 
-def estimate_calls(configs: list[str], n_questions: int, cached_queries: int, hyde_runs: int = 3) -> dict:
+def estimate_calls(configs: list[str], n_questions: int, cached_queries: int, hyde_runs: int = 3,
+                   remaining: dict[str, int] | None = None) -> dict:
     """Estimate API calls for one phase (embedding cache on).
 
     Per question: query embed (once ever; cached afterwards and shared by every
@@ -89,18 +98,22 @@ def estimate_calls(configs: list[str], n_questions: int, cached_queries: int, hy
     candidate embed batch (first rerank_mmr run; MMR itself uses rerank scores,
     not a query embed); HyDE passage embed + Claude call (every HyDE run:
     passages differ per run, so they never hit the cache).
+
+    ``remaining`` ({config: questions left across its runs}) replaces
+    runs x questions when resuming a phase.
     """
     cohere = {"query_embed": max(0, n_questions - cached_queries), "rerank": 0, "mmr_embed": 0, "hyde_embed": 0}
     claude = 0
     for name in configs:
-        cfg, runs = CONFIGS[name], runs_for(name, hyde_runs)
+        cfg = CONFIGS[name]
+        left = remaining.get(name, 0) if remaining is not None else runs_for(name, hyde_runs) * n_questions
         if cfg["pipeline"] != "rrf":
-            cohere["rerank"] += runs * n_questions
+            cohere["rerank"] += left
         if cfg["pipeline"] == "rerank_mmr":
-            cohere["mmr_embed"] += n_questions
+            cohere["mmr_embed"] += left          # rerank_mmr runs once, so left <= n_questions
         if cfg["use_hyde"]:
-            cohere["hyde_embed"] += runs * n_questions
-            claude += runs * n_questions
+            cohere["hyde_embed"] += left
+            claude += left
     cohere["total"] = sum(cohere.values())
     return {"cohere": cohere, "claude_haiku": claude}
 
@@ -160,17 +173,50 @@ def _count_cached_queries(questions: list[str]) -> int:
 
 
 def load_phase_runs(phase_dir: Path) -> dict[str, list[tuple[dict, list[dict]]]]:
-    """{config name: [(run metadata, question traces), ...]} for a saved phase folder."""
+    """{config name: [(run metadata, question traces), ...]} for a saved phase folder.
+
+    Only VALID runs: a stopped (RUNNING / INCOMPLETE) or INVALID run never
+    enters a summary.
+    """
     runs: dict[str, list[tuple[dict, list[dict]]]] = {}
     for path in sorted(Path(phase_dir).glob("*.jsonl")):
-        meta, traces = read_trace(path)
-        runs.setdefault(meta["config"]["name"], []).append((meta, traces))
+        meta, traces = read_trace(path, allow_truncated=True)
+        if meta.get("status") == "VALID":
+            runs.setdefault(meta["config"]["name"], []).append((meta, traces))
     return runs
 
 
-def latest_phase_dir(phase: str) -> Path | None:
-    dirs = sorted(p for p in RUNS_DIR.glob(f"{phase}_*") if p.is_dir())
+def latest_phase_dir(phase: str, complete: bool = False) -> Path | None:
+    """Newest <phase>_* folder; with ``complete``, only one whose phase finished (has comparison.json)."""
+    dirs = sorted(p for p in RUNS_DIR.glob(f"{phase}_*")
+                  if p.is_dir() and (not complete or (p / "comparison.json").exists()))
     return dirs[-1] if dirs else None
+
+
+def plan_tasks(configs: list[str], hyde_runs: int, dataset: list[dict],
+               phase_dir: Path | None = None) -> dict[str, list[tuple[Path | None, int]]]:
+    """Runs still to do per config: [(trace file to resume, or None for a new run; questions left)].
+
+    Without ``phase_dir`` every run is new. With one (resume), a config's VALID
+    runs count as done, its unfinished runs (RUNNING / INCOMPLETE / INVALID)
+    are continued, and new runs make up the rest.
+    """
+    existing: dict[str, list[tuple[Path, dict]]] = {}
+    for path in sorted(Path(phase_dir).glob("*.jsonl")) if phase_dir else []:
+        meta = read_trace_header(path)
+        existing.setdefault(meta["config"]["name"], []).append((path, meta))
+    tasks = {}
+    for name in configs:
+        runs = existing.get(name, [])
+        n_valid = sum(1 for _, meta in runs if meta.get("status") == "VALID")
+        needed = max(0, runs_for(name, hyde_runs) - n_valid)
+        todo = []
+        for path, meta in runs:
+            if meta.get("status") != "VALID" and len(todo) < needed:
+                finished = load_checkpoint(path)["finished"]
+                todo.append((path, sum(1 for item in dataset if item.get("id") not in finished)))
+        tasks[name] = todo + [(None, len(dataset))] * (needed - len(todo))
+    return tasks
 
 
 def report(current: dict[str, list[tuple[dict, list[dict]]]], labels: dict[str, list[str]],
@@ -203,23 +249,47 @@ def main():
     parser.add_argument("--hyde-runs", type=int, default=3, help="Runs per HyDE config (others run once).")
     parser.add_argument("--dataset", default=str(DEFAULT_DATASET))
     parser.add_argument("--run", action="store_true", help="Execute (default: offline dry run).")
+    parser.add_argument("--resume", nargs="?", const="latest", default=None, metavar="DIR",
+                        help="Continue a stopped phase in DIR (default: the newest <phase>_* folder). Finished "
+                             "runs are kept; a stopped run continues from its last finished question.")
     args = parser.parse_args()
 
     if args.phase == "before":
         for flag in NEW_TEXT_FLAGS:
             setattr(settings, flag, False)
     configs = PHASES[args.phase]
-    questions = [item["question"] for item in load_dataset(args.dataset)]
+    dataset = load_dataset(args.dataset)
+    questions = [item["question"] for item in dataset]
     cached = _count_cached_queries(questions)
-    est = estimate_calls(configs, len(questions), cached, args.hyde_runs)
+
+    resume_dir = None
+    if args.resume:
+        resume_dir = latest_phase_dir(args.phase) if args.resume == "latest" else Path(args.resume).resolve()
+        if resume_dir is None or not resume_dir.is_dir():
+            sys.exit(f"Nothing to resume: no {args.phase}_* folder"
+                     + (f" at {args.resume}" if args.resume != "latest" else f" in {RUNS_DIR}") + ".")
+        if not resume_dir.name.startswith(f"{args.phase}_"):
+            sys.exit(f"{resume_dir} is not a '{args.phase}' phase folder.")
+    tasks = plan_tasks(configs, args.hyde_runs, dataset, resume_dir)
+    remaining = {name: sum(left for _, left in todo) for name, todo in tasks.items()} if resume_dir else None
+    est = estimate_calls(configs, len(questions), cached, args.hyde_runs, remaining)
     budget = full_budget(len(questions), cached, args.hyde_runs)
 
-    print(f"AyurKosha — Retrieval comparison, phase '{args.phase}'")
+    print(f"AyurKosha: Retrieval comparison, phase '{args.phase}'")
     print("=" * 60)
     print("Configs: " + ", ".join(f"{c} x{runs_for(c, args.hyde_runs)}" for c in configs)
           + f"  |  Questions: {len(questions)}  |  Index: {settings.pinecone_index_name}")
     print("Text flags: " + ", ".join(f"{f}={getattr(settings, f)}" for f in NEW_TEXT_FLAGS))
-    print(f"This phase: Cohere {est['cohere']['total']} {est['cohere']} | Claude (Haiku) {est['claude_haiku']}")
+    if resume_dir:
+        print(f"Resuming {resume_dir}:")
+        for name in configs:
+            todo = tasks[name] or [("done", 0)]
+            for path, left in todo:
+                what = ("all runs finished" if path == "done" else "new run" if path is None
+                        else f"resume {path.name}")
+                print(f"  {name:<12} {what} ({left} of {len(dataset)} questions left)")
+    print(f"This phase{' (what is left)' if resume_dir else ''}: Cohere {est['cohere']['total']} {est['cohere']} | "
+          f"Claude (Haiku) {est['claude_haiku']}")
     print(f"\nFull budget (Cohere calls): before {budget['before']} + re-ingest {budget['reingest']} + "
           f"after {budget['after']} = {budget['total']} of {TRIAL_CALLS_PER_MONTH}/month "
           f"-> margin {budget['margin']} ({budget['margin'] / TRIAL_CALLS_PER_MONTH:.0%}). "
@@ -234,24 +304,36 @@ def main():
     if err:
         sys.exit(f"Aborting: {err}")
 
-    before_dir = latest_phase_dir("before") if args.phase == "after" else None
-    phase_dir = RUNS_DIR / f"{args.phase}_{datetime.now():%Y%m%d_%H%M%S}"
-    files: dict[str, list[str]] = {name: [] for name in configs}
-    for round_no in range(1, max(runs_for(c, args.hyde_runs) for c in configs) + 1):
+    before_dir = latest_phase_dir("before", complete=True) if args.phase == "after" else None
+    phase_dir = resume_dir or RUNS_DIR / f"{args.phase}_{datetime.now():%Y%m%d_%H%M%S}"
+    resume_cmd = f"python scripts/run_comparison.py --phase {args.phase} --run --resume {phase_dir}"
+    for round_no in range(max((len(todo) for todo in tasks.values()), default=0)):
         for name in configs:
-            if round_no > runs_for(name, args.hyde_runs):
+            if round_no >= len(tasks[name]):
                 continue
-            payload = run_eval(dataset_path=args.dataset, output_dir=phase_dir, mode="retrieval",
-                               config_name=name, **CONFIGS[name])
-            print(f"round {round_no} {name:<12} {payload['status']}  {payload['summary']['retrieval']}")
+            try:
+                payload = run_eval(dataset_path=args.dataset, output_dir=phase_dir, mode="retrieval",
+                                   config_name=name, resume=tasks[name][round_no][0], **CONFIGS[name])
+            except ResumeMismatch as exc:
+                sys.exit(f"Aborting: {exc}")
+            except (Exception, KeyboardInterrupt) as exc:
+                sys.exit(f"Stopped during {name} ({type(exc).__name__}: {exc}). Finished questions are saved "
+                         f"in {phase_dir}.\nContinue with: {resume_cmd}")
+            print(f"round {round_no + 1} {name:<12} {payload['status']}  {payload['summary']['retrieval']}")
             if payload["status"] != "VALID":
-                sys.exit(f"Aborting: {name} run {round_no} is INVALID "
-                         f"({payload['summary']['rerank_skips']} rerank skips). Traces so far: {phase_dir}")
-            files[name].append(payload["trace_file"])
+                sys.exit(f"Aborting: {name} run {round_no + 1} is INVALID "
+                         f"({payload['summary']['rerank_skips']} rerank skips). Traces so far: {phase_dir}\n"
+                         f"Re-run just the skipped questions with: {resume_cmd}")
 
+    runs = load_phase_runs(phase_dir)
+    files: dict[str, list[str]] = {name: [] for name in configs}
+    for path in sorted(phase_dir.glob("*.jsonl")):
+        meta = read_trace_header(path)
+        if meta.get("status") == "VALID" and meta["config"]["name"] in files:
+            files[meta["config"]["name"]].append(str(path))
     labels, supporting = load_labels(args.dataset), load_gold_passages(args.dataset)
     before = load_phase_runs(before_dir) if before_dir else None
-    summaries, summary_lines, table = report(load_phase_runs(phase_dir), labels, before, supporting)
+    summaries, summary_lines, table = report(runs, labels, before, supporting)
     doc = [f"# Comparison: {args.phase}{' (with ' + before_dir.name + ')' if before_dir else ''}", "",
            "## Summary", "",
            "Rescored from the saved traces against the current labels; single run, "
