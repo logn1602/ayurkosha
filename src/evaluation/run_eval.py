@@ -57,6 +57,7 @@ from src.retrieval.fusion import reciprocal_rank_fusion
 from src.retrieval.keyword import keyword_search
 from src.query.hyde import generate_hypothetical_document
 from src.retrieval.semantic import semantic_search
+from src.utils.anthropic_errors import raise_if_account_error
 
 logger = logging.getLogger(__name__)
 
@@ -183,7 +184,10 @@ def evaluate_item(
             )
             gen["ok"] = True
             record["answer"] = answer
-        except Exception as exc:  # noqa: BLE001 — e.g. exhausted credits
+        except Exception as exc:  # noqa: BLE001: a one-question failure
+            # Out of credits / billing / bad key stops the run: every later
+            # question would spend a rerank and then fail here too.
+            raise_if_account_error(exc, "generation")
             logger.warning("Generation failed for %s (%s).", item.get("id"), exc)
             gen = {"ok": False, "error": str(exc)}
         record["generation"] = gen

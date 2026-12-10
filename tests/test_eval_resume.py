@@ -18,6 +18,7 @@ from config.settings import settings
 from src.evaluation import run_eval as re_mod
 from src.evaluation.traces import read_trace
 from src.ingestion.embedder import CohereQuotaExhausted
+from src.utils.anthropic_errors import AnthropicAccountError
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -222,26 +223,111 @@ def test_resume_refuses_a_different_setup(stack, monkeypatch, change, expected):
     assert (path.read_bytes(), path.with_suffix(".jsonl").read_bytes()) == before
 
 
-def test_resume_reruns_questions_whose_generation_failed(stack, monkeypatch):
+@pytest.fixture
+def generation(monkeypatch):
+    """Fake generation: ``fail`` maps a question to the error its next answer raises."""
     from src.generation import generator
     monkeypatch.setattr(re_mod, "expand_to_parents", lambda chunks, store: chunks)
     monkeypatch.setattr(re_mod, "reorder_chunks", lambda chunks: chunks)
     monkeypatch.setattr(re_mod, "build_context", lambda chunks: ("ctx", [{"citation_number": 1, "document": "d"}]))
-    failures = ["question 2"]                              # fails once, like credits running out
+    fake = {"fail": {}, "answered": []}
 
     def generate(question, context):
-        if question in failures:
-            failures.remove(question)
-            raise RuntimeError("Your credit balance is too low")
+        if question in fake["fail"]:
+            raise fake["fail"].pop(question)
+        fake["answered"].append(question)
         return "Answer【1】. Consult a qualified practitioner (Vaidya)."
     monkeypatch.setattr(generator, "generate_answer", generate)
+    return fake
 
+
+def test_resume_reruns_questions_whose_generation_failed(stack, generation):
+    generation["fail"]["question 2"] = RuntimeError("Error code: 400 - prompt is too long")   # one-question failure
     first = _run(stack, mode="both")
     assert first["status"] == "VALID" and first["summary"]["generation"]["answered"] == 3
     stack.reranked.clear()
     second = _run(stack, mode="both", resume=first["saved_to"])
     assert stack.reranked == ["question 2"]
     assert second["summary"]["generation"]["answered"] == 4
+
+
+# ── Anthropic account errors stop the run ─────────────────────────────
+
+def _out_of_credits():
+    return RuntimeError("Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', "
+                        "'message': 'Your credit balance is too low to access the Anthropic API.'}}")
+
+
+def test_out_of_credits_in_generation_stops_before_any_more_reranks(stack, generation):
+    generation["fail"]["question 2"] = _out_of_credits()
+    with pytest.raises(AnthropicAccountError, match="Claude generation failed: out of credits"):
+        _run(stack, mode="both")
+    assert stack.reranked == ["question 1", "question 2"]          # questions 3 and 4 never reranked
+    (path,) = stack.out.glob("*.json")
+    payload, meta, _ = _files(path)
+    assert payload["status"] == meta["status"] == "INCOMPLETE"
+    assert [r["id"] for r in payload["results"]] == ["q1"] and "AnthropicAccountError" in payload["error"]
+
+    stack.reranked.clear()                                         # credits topped up: resume
+    payload = _run(stack, mode="both", resume=path)
+    assert stack.reranked == ["question 2", "question 3", "question 4"]
+    assert payload["status"] == "VALID" and payload["summary"]["generation"]["answered"] == 4
+
+
+@pytest.mark.parametrize("error", [
+    RuntimeError("Error code: 401 - authentication_error: invalid x-api-key"),
+    RuntimeError("You have reached your specified API usage limits. You will regain access on 2027-01-01."),
+    RuntimeError("ANTHROPIC_API_KEY is not set."),
+])
+def test_other_account_errors_stop_the_run_too(stack, generation, error):
+    generation["fail"]["question 1"] = error
+    with pytest.raises(AnthropicAccountError):
+        _run(stack, mode="both")
+    assert stack.reranked == ["question 1"]
+
+
+def test_sdk_status_codes_are_recognized():
+    import anthropic
+    import httpx
+    from src.utils.anthropic_errors import account_error_reason
+
+    def sdk_error(cls, status, message):
+        response = httpx.Response(status, request=httpx.Request("POST", "https://api.anthropic.com/v1/messages"))
+        return cls(message, response=response, body=None)
+    assert "401" in account_error_reason(sdk_error(anthropic.AuthenticationError, 401, "invalid x-api-key"))
+    assert "403" in account_error_reason(sdk_error(anthropic.PermissionDeniedError, 403, "not allowed"))
+    assert account_error_reason(sdk_error(anthropic.BadRequestError, 400, "prompt is too long")) is None
+    assert account_error_reason(sdk_error(anthropic.RateLimitError, 429, "rate limit exceeded")) is None
+    assert account_error_reason(sdk_error(anthropic.InternalServerError, 529, "overloaded")) is None
+
+
+def test_out_of_credits_in_the_judge_stops_the_run(stack, generation, monkeypatch):
+    from src.evaluation import llm_judge
+
+    class _Client:
+        class messages:
+            @staticmethod
+            def create(**kw):
+                raise _out_of_credits()
+    monkeypatch.setattr(llm_judge, "_get_client", lambda: _Client())
+    with pytest.raises(AnthropicAccountError, match="Claude judge failed"):
+        _run(stack, mode="both", judge=True)
+    assert stack.reranked == ["question 1"]
+
+
+def test_out_of_credits_in_hyde_stops_before_that_questions_rerank(stack, monkeypatch):
+    from src.query import hyde
+
+    class _Client:
+        class messages:
+            @staticmethod
+            def create(**kw):
+                raise _out_of_credits()
+    monkeypatch.setattr(re_mod, "generate_hypothetical_document", hyde.generate_hypothetical_document)
+    monkeypatch.setattr(hyde, "_get_client", lambda: _Client())
+    with pytest.raises(AnthropicAccountError, match="Claude HyDE failed"):
+        _run(stack, use_hyde=True)
+    assert stack.reranked == []                                    # HyDE runs before the rerank
 
 
 def test_resume_settings_come_from_the_saved_run(stack):

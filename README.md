@@ -62,7 +62,8 @@ python scripts/rescore.py data/eval/runs/<phase>_<ts>   # rescore saved runs off
 
 Results are saved after every question, so a run stopped by a quota error, a network failure or Ctrl-C keeps
 what it finished, and `--resume` runs only the rest. Pinecone queries and Cohere reranks retry transient
-network errors with backoff; an exhausted Cohere monthly quota still stops the run at once.
+network errors with backoff. An exhausted Cohere monthly quota stops the run at once, and so does a Claude
+credit, billing or API key error (in generation, the judge or HyDE), so no reranks are spent after it.
 
 ## Grounding & Safety
 

@@ -8,6 +8,8 @@ Run: python -m pytest tests/test_hyde.py
 
 from types import SimpleNamespace
 
+import pytest
+
 from src.query import hyde
 from src.retrieval import semantic
 
@@ -36,9 +38,18 @@ def test_hyde_returns_stripped_passage(monkeypatch):
 
 
 def test_hyde_fails_safe_on_api_error(monkeypatch):
-    client = _FakeClient(exc=RuntimeError("credit balance too low"))
+    client = _FakeClient(exc=RuntimeError("Error code: 529 - overloaded_error"))
     monkeypatch.setattr(hyde, "_get_client", lambda: client)
     assert hyde.generate_hypothetical_document("joint pain") is None
+
+
+def test_hyde_raises_when_the_account_is_out_of_credits(monkeypatch):
+    # Searching on without the passage would quietly turn a HyDE run into a plain one.
+    from src.utils.anthropic_errors import AnthropicAccountError
+    client = _FakeClient(exc=RuntimeError("Your credit balance is too low to access the Anthropic API."))
+    monkeypatch.setattr(hyde, "_get_client", lambda: client)
+    with pytest.raises(AnthropicAccountError, match="Claude HyDE failed"):
+        hyde.generate_hypothetical_document("joint pain")
 
 
 def test_hyde_empty_response_returns_none(monkeypatch):
