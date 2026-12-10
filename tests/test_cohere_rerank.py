@@ -80,6 +80,33 @@ def test_non_rate_limit_error_skips_without_retry(fake):
     assert fake.sleeps == []
 
 
+def test_network_errors_are_retried_with_backoff(fake):
+    import httpx
+    from cohere.errors import ServiceUnavailableError
+    client = fake([httpx.ConnectError("Connection reset by peer"), ServiceUnavailableError(body={})])
+    out, skipped = cr.rerank_with_retry("q", CANDIDATES, top_n=2)
+    assert not skipped
+    assert client.calls == 3
+    assert fake.sleeps == [6.0, 12.0]
+    assert [r["chunk_id"] for r in out] == ["c3", "c2"]
+
+
+def test_persistent_network_error_marks_skipped_after_all_retries(fake):
+    client = fake([ConnectionResetError("Connection reset by peer")] * 10)
+    out, skipped = cr.rerank_with_retry("q", CANDIDATES, top_n=2)
+    assert skipped
+    assert client.calls == 4                    # 1 try + 3 retries
+    assert fake.sleeps == [6.0, 12.0, 24.0]
+
+
+def test_bad_request_status_is_not_retried(fake):
+    from cohere.errors import BadRequestError
+    client = fake([BadRequestError(body={"message": "invalid model"})])
+    _, skipped = cr.rerank_with_retry("q", CANDIDATES, top_n=2)
+    assert skipped
+    assert client.calls == 1 and fake.sleeps == []
+
+
 def test_pacing_spaces_calls_by_configured_rate(fake, monkeypatch):
     fake()
     monkeypatch.setattr(settings, "cohere_rerank_calls_per_min", 10)
@@ -123,6 +150,15 @@ def test_rerank_with_retry_raises_immediately_on_monthly_quota(fake):
         cr.rerank_with_retry("q", CANDIDATES)
     assert client.calls == 1
     assert fake.sleeps == []
+
+
+def test_monthly_quota_after_a_network_error_still_raises_at_once(fake):
+    from src.ingestion.embedder import CohereQuotaExhausted
+    client = fake([ConnectionResetError(), _monthly_quota()])
+    with pytest.raises(CohereQuotaExhausted):
+        cr.rerank_with_retry("q", CANDIDATES)
+    assert client.calls == 2
+    assert fake.sleeps == [6.0]                 # only the network retry waited
 
 
 def test_embed_raises_immediately_on_monthly_quota(monkeypatch):

@@ -23,10 +23,11 @@ import time
 from typing import Any
 
 from config.settings import settings
+from src.utils.retry import is_transient_error
 
 logger = logging.getLogger(__name__)
 
-UPSERT_BATCH = 100          # Pinecone recommended batch size
+UPSERT_BATCH = 100         # Pinecone recommended batch size
 CLOUD = "aws"
 REGION = "us-east-1"
 # Cap metadata text so a vector stays well under Pinecone's 40KB metadata limit.
@@ -38,23 +39,28 @@ NET_BACKOFF = 3.0  # seconds; doubles each retry
 _client = None
 
 
-def _with_retry(fn, *args, what: str = "pinecone call", **kwargs):
-    """Call a Pinecone operation, retrying transient network failures.
+def _with_retry(fn, *args, what: str = "pinecone call", retry_if=None, **kwargs):
+    """Call a Pinecone operation, retrying failures with exponential backoff.
 
-    A single DNS/connection blip should not abort a long ingest, so upserts and
-    fetches are wrapped in exponential-backoff retries.
+    A single DNS/connection blip should not abort a long ingest or an eval run.
+    ``retry_if(exc)`` picks the errors worth retrying (default: every error);
+    any other error is raised at once.
     """
     last_exc: Exception | None = None
     for attempt in range(NET_RETRIES):
         try:
             return fn(*args, **kwargs)
-        except Exception as exc:  # noqa: BLE001 — urllib3/pinecone raise varied types
+        except Exception as exc:  # noqa: BLE001: urllib3/pinecone raise varied types
+            if retry_if is not None and not retry_if(exc):
+                raise
             last_exc = exc
+            if attempt + 1 == NET_RETRIES:
+                break
             wait = NET_BACKOFF * (2 ** attempt)
-            logger.warning("%s failed (attempt %d/%d): %s — retrying in %.0fs",
+            logger.warning("%s failed (attempt %d/%d): %s; retrying in %.0fs",
                            what, attempt + 1, NET_RETRIES, exc, wait)
             time.sleep(wait)
-    raise RuntimeError(f"{what} failed after {NET_RETRIES} attempts: {last_exc}")
+    raise RuntimeError(f"{what} failed after {NET_RETRIES} attempts: {last_exc}") from last_exc
 
 
 def _get_client():
@@ -213,12 +219,9 @@ def query(
     top_k = top_k or settings.semantic_retrieve_n
     flt = {"doc_type": {"$eq": doc_type_filter}} if doc_type_filter else None
 
-    resp = index.query(
-        vector=vector,
-        top_k=top_k,
-        include_metadata=True,
-        filter=flt,
-    )
+    # Retry dropped connections, timeouts, 429 and 5xx; a bad request fails at once.
+    resp = _with_retry(index.query, vector=vector, top_k=top_k, include_metadata=True, filter=flt,
+                       what="query", retry_if=is_transient_error)
     matches = resp.get("matches", []) if isinstance(resp, dict) else resp.matches
     results: list[dict[str, Any]] = []
     for m in matches:

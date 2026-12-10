@@ -11,10 +11,12 @@ original top_n candidates are returned unchanged so the pipeline degrades
 gracefully instead of breaking.
 
 The eval uses ``rerank_with_retry`` instead: it paces calls under
-settings.cohere_rerank_calls_per_min and retries 429s with exponential
-backoff, and reports whether reranking was ultimately skipped — an unranked
-fallback silently contaminates retrieval metrics. A monthly-quota 429 raises
-CohereQuotaExhausted immediately (no retries) so the eval aborts clearly.
+settings.cohere_rerank_calls_per_min, retries 429s and transient network
+errors (dropped connections, timeouts, 5xx; src/utils/retry.py) with
+exponential backoff, and reports whether reranking was ultimately skipped,
+since an unranked fallback silently contaminates retrieval metrics. A
+monthly-quota 429 raises CohereQuotaExhausted immediately (no retries) so the
+eval aborts clearly; any other error (e.g. a bad request) skips without retry.
 
 Build this in: Phase 3, Step 4
 """
@@ -28,6 +30,7 @@ from typing import Any
 from config.settings import settings
 from src.ingestion.context_headers import contextual_text
 from src.ingestion.embedder import _is_rate_limit, raise_if_quota_exhausted
+from src.utils.retry import is_transient_error
 
 logger = logging.getLogger(__name__)
 
@@ -91,11 +94,15 @@ def rerank_with_retry(
     top_n: int | None = None,
     model: str = RERANK_MODEL,
 ) -> tuple[list[dict[str, Any]], bool]:
-    """Rerank with client-side pacing and 429 retry/backoff (eval path).
+    """Rerank with client-side pacing and retry/backoff (eval path).
+
+    429s and transient network errors are retried up to
+    settings.rerank_max_retries times, waiting rerank_backoff_base seconds,
+    doubled each retry.
 
     Returns:
         ``(results, skipped)``. ``skipped`` is True when reranking failed after
-        all retries (or on a non-rate-limit error) and the unranked top_n
+        all retries (or on an error a retry can't fix) and the unranked top_n
         fallback was returned instead.
 
     Raises:
@@ -111,14 +118,16 @@ def rerank_with_retry(
         _pace()
         try:
             return _call_rerank(query, results, keep, model), False
-        except Exception as exc:  # noqa: BLE001 — Cohere raises varied error types
+        except Exception as exc:  # noqa: BLE001: Cohere raises varied error types
             raise_if_quota_exhausted(exc, "rerank")
-            if not _is_rate_limit(exc) or attempt == retries:
+            rate_limited = _is_rate_limit(exc)
+            if not (rate_limited or is_transient_error(exc)) or attempt == retries:
                 logger.warning("Cohere rerank failed after %d attempt(s) (%s); "
                                "returning unranked top %d.", attempt + 1, exc, keep)
                 return results[:keep], True
             wait = settings.rerank_backoff_base * (2 ** attempt)
-            logger.warning("Cohere rerank rate-limited (attempt %d/%d); retrying in %.1fs.",
+            logger.warning("Cohere rerank %s (attempt %d/%d); retrying in %.1fs.",
+                           "rate-limited" if rate_limited else f"network error ({exc})",
                            attempt + 1, retries + 1, wait)
             time.sleep(wait)
     return results[:keep], True  # pragma: no cover — loop always returns
