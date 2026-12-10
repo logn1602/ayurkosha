@@ -2,7 +2,8 @@
 # AyurKosha — Makefile
 # =============================================================
 
-.PHONY: install install-dev setup ingest serve eval eval-retrieval eval-generation test clean
+.PHONY: install install-dev setup synonyms catalog ingest seed serve serve-prod \
+        eval eval-retrieval eval-generation test test-tokenizer clean
 
 # ── Setup ──────────────────────────────────────────────────
 install:
@@ -38,6 +39,11 @@ serve-prod:
 	uvicorn api.main:app --host 0.0.0.0 --port 8000 --workers 4
 
 # ── Evaluation ─────────────────────────────────────────────
+# WARNING: `make eval` costs money. For every question it makes one Cohere
+# rerank call and one Claude Sonnet call (answer generation), plus one Cohere
+# embed call for the MMR candidates the first time: 30 + 30 + up to 30 on the
+# current 30-question dataset. eval-generation costs the same. eval-retrieval
+# skips Claude but still makes the 30 rerank calls.
 eval:
 	python scripts/run_eval.py --dataset data/eval/eval_dataset.json \
 	                           --output data/eval/eval_results/

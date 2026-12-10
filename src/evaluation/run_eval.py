@@ -27,6 +27,10 @@ beside the JSON results, with the ranked candidates at each stage per
 question, so the run can be rescored later against any label file
 (scripts/rescore.py) without the index or stores it ran on.
 
+Results and trace are saved after every question, and a run that stops on an
+error (quota, network) is saved with status INCOMPLETE. ``resume`` continues
+it from where it stopped, so finished questions never spend calls twice.
+
 Build this in: Phase 6
 """
 
@@ -34,6 +38,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -202,10 +207,164 @@ def _results_path(output_dir: str | Path, config_name: str) -> Path:
 
 
 def _save_results(payload: dict[str, Any], path: Path) -> Path:
-    """Write the results payload to ``path``."""
-    with open(path, "w", encoding="utf-8") as f:
+    """Write the results payload to ``path``. Atomic: a crash mid-write keeps the old file."""
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
     return path
+
+
+# ── incremental saving and resume ─────────────────────────────────────
+
+class ResumeMismatch(ValueError):
+    """A saved run can't be continued with the current config or setup (raised before any API call)."""
+
+
+def _unfinished_reason(record: dict[str, Any], mode: str, judge: bool) -> str | None:
+    """Why a saved question must be re-run on resume, or None if it's finished.
+
+    Finished means every step its mode asks for succeeded: rerank wasn't
+    skipped, the answer was generated, and the judge scored it.
+    """
+    if record.get("rerank_skipped"):
+        return "rerank skipped"
+    if mode in ("generation", "both"):
+        if not (record.get("generation") or {}).get("ok"):
+            return "generation failed"
+        if judge and not (record.get("judge") or {}).get("ok"):
+            return "judge failed"
+    return None
+
+
+def load_checkpoint(path: str | Path) -> dict[str, Any]:
+    """A saved run's state, from its results JSON or its trace JSONL (either path).
+
+    Returns {"results_path", "meta", "payload", "finished", "redo"}:
+    ``finished`` maps question id to (record, trace) for each question a
+    resume keeps; ``redo`` maps the ids it re-runs to the reason. A question
+    is kept only if both files have it, so a run killed between the two
+    writes stays consistent.
+    """
+    path = Path(path)
+    results_path, trace_path = path.with_suffix(".json"), path.with_suffix(".jsonl")
+    for p in (results_path, trace_path):
+        if not p.exists():
+            raise FileNotFoundError(f"Can't resume: {p} not found.")
+    with open(results_path, encoding="utf-8") as f:
+        payload = json.load(f)
+    meta, question_traces = traces.read_trace(trace_path, allow_truncated=True)
+    config = meta.get("config") or {}
+    by_id = {t["id"]: t for t in question_traces}
+    finished, redo = {}, {}
+    for record in payload.get("results", []):
+        qid = record.get("id")
+        reason = _unfinished_reason(record, config.get("mode", "retrieval"), config.get("judge", False))
+        if qid not in by_id:
+            reason = "no trace line"
+        if reason:
+            redo[qid] = reason
+        else:
+            finished[qid] = (record, by_id[qid])
+    return {"results_path": results_path, "meta": meta, "payload": payload, "finished": finished, "redo": redo}
+
+
+def resume_mismatches(meta: dict[str, Any], config: dict[str, Any], dataset_path: str | Path) -> list[str]:
+    """Why a saved run can't be continued with this config and setup ([] if it can).
+
+    The labels, index, text flags and retrieval params must all match the run
+    header, so both halves of a resumed run measure the same thing.
+    """
+    problems = []
+    saved = meta.get("config") or {}
+    for key, now in config.items():
+        if saved.get(key) != now:
+            problems.append(f"{key} is {saved.get(key)!r} in the run but {now!r} now")
+    if meta.get("labels_sha256") != traces.labels_sha256(dataset_path):
+        problems.append(f"the labels file {dataset_path} changed since the run started")
+    if meta.get("index") != settings.pinecone_index_name:
+        problems.append(f"index is {meta.get('index')!r} in the run but {settings.pinecone_index_name!r} now")
+    for section, now in (("text_flags", traces.text_flags()), ("retrieval_params", traces.retrieval_params())):
+        recorded = meta.get(section) or {}
+        problems += [f"{key} is {recorded.get(key)!r} in the run but {value!r} now"
+                     for key, value in now.items() if recorded.get(key) != value]
+    return problems
+
+
+def resume_settings(path: str | Path) -> dict[str, Any]:
+    """run_eval keyword arguments that continue the saved run at ``path``."""
+    meta = traces.read_trace_header(Path(path).with_suffix(".jsonl"))
+    c = meta["config"]
+    return {"dataset_path": meta["labels_file"], "mode": c["mode"], "judge": c["judge"], "k": c["k"],
+            "use_hyde": c["use_hyde"], "pipeline": c["pipeline"], "config_name": c["name"], "resume": path}
+
+
+def _run_status(n_done: int, n_questions: int, rerank_skips: int) -> str:
+    if n_done < n_questions:
+        return "INCOMPLETE"
+    return "INVALID" if rerank_skips else "VALID"
+
+
+class _RunFiles:
+    """One run's results JSON + trace JSONL, kept current as questions finish.
+
+    ``done`` maps a question's dataset position to its (record, trace).
+    """
+
+    def __init__(self, path: Path, config: dict[str, Any], dataset_path: str | Path,
+                 n_questions: int, started: str, resumed_at: list[str]):
+        self.path, self.trace_path = path, path.with_suffix(".jsonl")
+        self.config, self.dataset_path, self.n_questions = config, dataset_path, n_questions
+        self.started, self.resumed_at = started, resumed_at
+
+    def payload(self, done: dict[int, tuple], status: str, error: BaseException | None = None) -> dict[str, Any]:
+        records = [done[i][0] for i in sorted(done)]
+        c = self.config
+        payload = {
+            "status": status,
+            "timestamp": self.started,
+            "config_name": c["name"],
+            "mode": c["mode"],
+            "pipeline": c["pipeline"],
+            "k": c["k"],
+            "judge": c["judge"],
+            "hyde": c["use_hyde"],
+            "dataset_size": self.n_questions,
+            "completed": len(records),
+            "summary": aggregate(records),
+            "results": records,
+            "trace_file": str(self.trace_path),
+            "saved_to": str(self.path),
+        }
+        if self.resumed_at:
+            payload["resumed_at"] = self.resumed_at
+        if error is not None:
+            payload["error"] = f"{type(error).__name__}: {error}"
+        return payload
+
+    def write_all(self, done: dict[int, tuple], status: str | None = None,
+                  error: BaseException | None = None) -> dict[str, Any]:
+        """Rewrite both files; the trace header carries the status and summary.
+
+        ``status`` defaults to the final one (VALID / INVALID / INCOMPLETE).
+        """
+        records = [done[i][0] for i in sorted(done)]
+        status = status or _run_status(len(records), self.n_questions,
+                                       sum(1 for r in records if r.get("rerank_skipped")))
+        payload = self.payload(done, status, error)
+        meta = traces.run_metadata(self.config, self.dataset_path, self.n_questions, status, payload["summary"],
+                                   timestamp=self.started, completed=len(records), resumed_at=self.resumed_at)
+        traces.write_trace(self.trace_path, meta, [done[i][1] for i in sorted(done)])
+        _save_results(payload, self.path)
+        return payload
+
+    def add(self, done: dict[int, tuple], position: int, record: dict[str, Any], trace: dict[str, Any]) -> None:
+        """Record one finished question: append its trace line, then rewrite the results."""
+        done[position] = (record, trace)
+        traces.append_trace(self.trace_path, trace)
+        _save_results(self.payload(done, "RUNNING"), self.path)
 
 
 def run_eval(
@@ -218,6 +377,7 @@ def run_eval(
     embed_cache: bool = True,
     pipeline: str = "rerank",
     config_name: str | None = None,
+    resume: str | Path | None = None,
 ) -> dict[str, Any]:
     """Run the evaluation suite and save timestamped results + retrieval trace.
 
@@ -228,8 +388,20 @@ def run_eval(
     to data/cache/embedding_cache.json, so reruns over the same questions
     don't spend embed calls (HyDE passages differ per run and still miss).
 
+    Both files are saved as the run goes: after each question its trace line
+    is appended and the results JSON rewritten (status RUNNING). If the run
+    stops on an error (e.g. Cohere quota exhausted), the files are finalized
+    with status INCOMPLETE and the error is re-raised.
+
+    ``resume`` (a saved run's .json or .jsonl) continues that run in place:
+    finished questions are kept, and the rest run, i.e. those never reached
+    and those that didn't finish (rerank skipped, generation or judge
+    failed). The config, labels file, index, text flags and retrieval params
+    must match the saved run, or it raises ResumeMismatch (a ValueError)
+    before any API call.
+
     A run where any question fell back to unranked results (rerank skipped
-    after all retries) is marked ``"status": "INVALID"`` — its retrieval
+    after all retries) is marked ``"status": "INVALID"``: its retrieval
     metrics don't reflect the real pipeline.
 
     Returns the summary payload (also written to ``output_dir``).
@@ -238,49 +410,62 @@ def run_eval(
         raise ValueError(f"pipeline must be one of {PIPELINES}, got {pipeline!r}")
     k = k or settings.top_k_final
     config_name = config_name or pipeline + ("+hyde" if use_hyde else "")
+    config = {"name": config_name, "pipeline": pipeline, "use_hyde": use_hyde, "mode": mode, "k": k, "judge": judge}
     dataset = load_dataset(dataset_path)
-    parent_store = load_parent_store()
+    now = datetime.now().isoformat(timespec="seconds")
+
+    done: dict[int, tuple[dict[str, Any], dict[str, Any]]] = {}
+    if resume:
+        state = load_checkpoint(resume)
+        problems = resume_mismatches(state["meta"], config, dataset_path)
+        if problems:
+            raise ResumeMismatch(f"Can't resume {state['results_path'].name}: " + "; ".join(problems))
+        ids = [item.get("id") for item in dataset]
+        if None in ids or len(set(ids)) != len(ids):
+            raise ResumeMismatch("Resume needs a unique 'id' on every question in the dataset.")
+        done = {i: state["finished"][qid] for i, qid in enumerate(ids) if qid in state["finished"]}
+        files = _RunFiles(state["results_path"], config, dataset_path, len(dataset),
+                          started=state["meta"].get("timestamp") or now,
+                          resumed_at=[*state["meta"].get("resumed_at", []), now])
+        logger.info("Resuming %s: %d of %d questions finished; running %d (%s).",
+                    files.path.name, len(done), len(dataset), len(dataset) - len(done),
+                    ", ".join(f"{qid}: {why}" for qid, why in state["redo"].items()) or "none redone")
+    else:
+        files = _RunFiles(_results_path(output_dir, config_name), config, dataset_path, len(dataset),
+                          started=now, resumed_at=[])
+    todo = [i for i in range(len(dataset)) if i not in done]
 
     logger.info("Evaluating %d questions (mode=%s, pipeline=%s, k=%d, judge=%s, hyde=%s).",
-                len(dataset), mode, pipeline, k, judge, use_hyde)
+                len(todo), mode, pipeline, k, judge, use_hyde)
+    files.write_all(done, status="RUNNING")      # header first; drops stale lines on resume
+    parent_store = load_parent_store() if todo else None
     if embed_cache:
         embedder.enable_embedding_cache()
+    error: BaseException | None = None
     try:
-        results = [evaluate_item(item, k, mode, judge, parent_store,
-                                 use_hyde=use_hyde, pipeline=pipeline, config_name=config_name)
-                   for item in dataset]
+        for i in todo:
+            record = evaluate_item(dataset[i], k, mode, judge, parent_store,
+                                   use_hyde=use_hyde, pipeline=pipeline, config_name=config_name)
+            files.add(done, i, record, record.pop("_trace"))
+    except BaseException as exc:  # incl. KeyboardInterrupt: save what finished, then re-raise
+        error = exc
+        raise
     finally:
-        # Save even on a crash (e.g. quota exhausted) so finished work is kept.
-        if embed_cache:
-            embedder.save_embedding_cache()
-            embedder.disable_embedding_cache()
+        try:
+            payload = files.write_all(done, error=error)
+        finally:
+            if embed_cache:
+                embedder.save_embedding_cache()
+                embedder.disable_embedding_cache()
+        if error is not None:
+            logger.error("Run stopped after %d of %d questions (%s: %s); the finished ones are saved in %s.",
+                         len(done), len(dataset), type(error).__name__, error, files.path)
+            if hasattr(error, "add_note"):      # shown under the traceback
+                error.add_note(f"Finished questions are saved in {files.path}. "
+                               f"Continue with: python scripts/run_eval.py --resume {files.path}")
 
-    question_traces = [r.pop("_trace") for r in results]
-    summary = aggregate(results)
-    if summary["rerank_skips"]:
-        logger.warning("%d/%d question(s) skipped rerank after retries — run is INVALID.",
-                       summary["rerank_skips"], len(results))
-    status = "INVALID" if summary["rerank_skips"] else "VALID"
-    config = {"name": config_name, "pipeline": pipeline, "use_hyde": use_hyde, "mode": mode, "k": k, "judge": judge}
-    payload = {
-        "status": status,
-        "timestamp": datetime.now().isoformat(timespec="seconds"),
-        "config_name": config_name,
-        "mode": mode,
-        "pipeline": pipeline,
-        "k": k,
-        "judge": judge,
-        "hyde": use_hyde,
-        "summary": summary,
-        "results": results,
-    }
-    path = _results_path(output_dir, config_name)
-    trace_path = traces.write_trace(
-        path.with_suffix(".jsonl"),
-        traces.run_metadata(config, dataset_path, len(dataset), status, summary),
-        question_traces)
-    payload["trace_file"] = str(trace_path)
-    saved = _save_results(payload, path)
-    logger.info("Saved eval results to %s (trace %s)", saved, trace_path.name)
-    payload["saved_to"] = str(saved)
+    if payload["summary"]["rerank_skips"]:
+        logger.warning("%d/%d question(s) skipped rerank after retries; run is INVALID.",
+                       payload["summary"]["rerank_skips"], len(dataset))
+    logger.info("Saved eval results to %s (trace %s)", files.path, files.trace_path.name)
     return payload

@@ -6,8 +6,9 @@ any label file with zero API calls, and without the index or stores it ran on.
 Each run writes a JSONL file next to its JSON results:
 
   line 1    {"type": "run", ...}       config, index, text flags, retrieval
-                                       params, labels file + sha256, timestamp,
-                                       status and the run's own summary
+                                       params, labels file + sha256, start
+                                       timestamp, status, questions completed
+                                       and the run's own summary
   line 2..  {"type": "question", ...}  id, question, config, the gold sources
                                        used, and the ranked candidates at each
                                        stage: "fused" (RRF), "rerank", "mmr"
@@ -18,6 +19,11 @@ Each candidate keeps chunk_id, work (canonical title), source file, text_name,
 page and the stage score (rrf_score for fused; rerank_score for rerank, and
 for mmr, whose relevance term is the rerank score). Fused candidates also
 record which retrievers found them.
+
+The file is written as the run goes: the header first (status RUNNING), then
+one question line appended as each question finishes. When the run ends, or
+stops on an error, the whole file is rewritten with the final header (VALID,
+INVALID or INCOMPLETE). A RUNNING header means the process was killed.
 
 ``rescore`` reuses the eval's own scoring and averaging
 (retrieval_metrics.score_retrieval + aggregate), so with the original labels
@@ -30,6 +36,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -82,41 +89,91 @@ def question_trace(item: dict[str, Any], config_name: str, retrieved: dict[str, 
     }
 
 
-def run_metadata(config: dict[str, Any], dataset_path: str | Path, n_questions: int,
-                 status: str, summary: dict[str, Any]) -> dict[str, Any]:
+def text_flags() -> dict[str, Any]:
+    """The current corpus text flags, as a run header records them."""
     from src.utils.transliterate import ENGLISH_TOP_N
 
-    return {
+    return {**{f: getattr(settings, f) for f in TEXT_FLAGS}, "romanization_english_top_n": ENGLISH_TOP_N}
+
+
+def retrieval_params() -> dict[str, Any]:
+    """The current retrieval parameters, as a run header records them."""
+    return {p: getattr(settings, p) for p in RETRIEVAL_PARAMS}
+
+
+def run_metadata(config: dict[str, Any], dataset_path: str | Path, n_questions: int,
+                 status: str, summary: dict[str, Any], timestamp: str | None = None,
+                 completed: int | None = None, resumed_at: list[str] | None = None) -> dict[str, Any]:
+    """The run header. ``timestamp`` is when the run started (default: now);
+    ``completed`` counts the questions finished so far (default: all)."""
+    meta = {
         "type": "run",
-        "timestamp": datetime.now().isoformat(timespec="seconds"),
+        "timestamp": timestamp or datetime.now().isoformat(timespec="seconds"),
         "config": config,
         "index": settings.pinecone_index_name,
-        "text_flags": {**{f: getattr(settings, f) for f in TEXT_FLAGS},
-                       "romanization_english_top_n": ENGLISH_TOP_N},
-        "retrieval_params": {p: getattr(settings, p) for p in RETRIEVAL_PARAMS},
+        "text_flags": text_flags(),
+        "retrieval_params": retrieval_params(),
         "labels_file": str(dataset_path),
         "labels_sha256": labels_sha256(dataset_path),
         "n_questions": n_questions,
+        "completed": n_questions if completed is None else completed,
         "status": status,
         "summary": summary,
     }
+    if resumed_at:
+        meta["resumed_at"] = list(resumed_at)
+    return meta
 
 
 def write_trace(path: str | Path, meta: dict[str, Any], traces: list[dict[str, Any]]) -> Path:
+    """Write a whole trace file. Atomic: a crash mid-write leaves the old file intact."""
     path = Path(path)
-    with open(path, "w", encoding="utf-8") as f:
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
         for line in [meta, *traces]:
             f.write(json.dumps(line, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
     return path
 
 
-def read_trace(path: str | Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """(run metadata, question traces) from a trace JSONL file."""
+def append_trace(path: str | Path, trace: dict[str, Any]) -> None:
+    """Append one question's trace line and flush it to disk."""
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(trace, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def read_trace(path: str | Path, allow_truncated: bool = False) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """(run metadata, question traces) from a trace JSONL file.
+
+    With ``allow_truncated``, an unreadable last line (a run killed mid-write)
+    is dropped instead of raising.
+    """
     with open(path, encoding="utf-8") as f:
-        lines = [json.loads(line) for line in f if line.strip()]
+        raw = [line for line in f if line.strip()]
+    lines = []
+    for n, line in enumerate(raw):
+        try:
+            lines.append(json.loads(line))
+        except json.JSONDecodeError:
+            if allow_truncated and 0 < n == len(raw) - 1:
+                break
+            raise
     if not lines or lines[0].get("type") != "run":
         raise ValueError(f"{path} is not a retrieval trace (missing run header).")
     return lines[0], [line for line in lines[1:] if line.get("type") == "question"]
+
+
+def read_trace_header(path: str | Path) -> dict[str, Any]:
+    """Just the run header (line 1) of a trace file."""
+    with open(path, encoding="utf-8") as f:
+        meta = json.loads(f.readline() or "{}")
+    if meta.get("type") != "run":
+        raise ValueError(f"{path} is not a retrieval trace (missing run header).")
+    return meta
 
 
 def load_labels(path: str | Path) -> dict[str, list[str]]:

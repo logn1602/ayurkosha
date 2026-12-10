@@ -31,6 +31,23 @@ def test_phase_estimates():
     assert after["claude_haiku"] == 90
 
 
+def test_resume_estimate_counts_only_what_is_left():
+    before = rc.estimate_calls(rc.PHASES["before"], 30, cached_queries=30, remaining={"rrf": 0, "rerank": 12})
+    assert before["cohere"] == {"query_embed": 0, "rerank": 12, "mmr_embed": 0, "hyde_embed": 0, "total": 12}
+    after = rc.estimate_calls(rc.PHASES["after"], 30, cached_queries=30,
+                              remaining={"rrf": 0, "rerank": 0, "rerank_mmr": 5, "rerank_hyde": 40})
+    assert after["cohere"] == {"query_embed": 0, "rerank": 45, "mmr_embed": 5, "hyde_embed": 40, "total": 90}
+    assert after["claude_haiku"] == 40
+
+
+def test_fresh_phase_plans_new_runs_only():
+    dataset = [{"id": f"q{i}"} for i in range(30)]
+    tasks = rc.plan_tasks(rc.PHASES["after"], 3, dataset)
+    assert {name: [left for _, left in todo] for name, todo in tasks.items()} == {
+        "rrf": [30], "rerank": [30], "rerank_mmr": [30], "rerank_hyde": [30, 30, 30]}
+    assert all(path is None for todo in tasks.values() for path, _ in todo)
+
+
 def test_full_budget_fits_with_margin():
     b = rc.full_budget(30, cached_queries=0)
     assert (b["before"], b["reingest"], b["after"]) == (60, 237, 270)
@@ -43,9 +60,9 @@ def test_reingest_plan_quotes_the_same_comparison_budget():
         "reingest", Path(__file__).resolve().parents[1] / "scripts" / "reingest.py")
     reingest = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(reingest)
-    b = rc.full_budget(30, cached_queries=0)
-    assert reingest.COMPARISON_CALLS == b["before"] + b["after"]
-    assert b["reingest"] + reingest.COMPARISON_CALLS == b["total"]
+    b = rc.full_budget(30, cached_queries=30)        # the 30 query embeddings are cached
+    assert reingest.COMPARISON_CALLS == b["before"] + b["after"] == 300
+    assert b["reingest"] + reingest.COMPARISON_CALLS == b["total"] == 537
 
 
 @pytest.mark.parametrize("phase, vectors, chunks, headers, ok", [

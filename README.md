@@ -56,8 +56,13 @@ AyurKosha ships with a **30-question evaluation harness** (`scripts/run_eval.py`
 ```bash
 make eval-retrieval                   # retrieval metrics (Cohere + Pinecone; no Claude cost)
 python scripts/run_eval.py --judge    # adds LLM-judge answer scores
+python scripts/run_eval.py --resume data/eval/eval_results/<run>.json   # continue a stopped run
 python scripts/rescore.py data/eval/runs/<phase>_<ts>   # rescore saved runs offline, zero API calls
 ```
+
+Results are saved after every question, so a run stopped by a quota error, a network failure or Ctrl-C keeps
+what it finished, and `--resume` runs only the rest. Pinecone queries and Cohere reranks retry transient
+network errors with backoff; an exhausted Cohere monthly quota still stops the run at once.
 
 ## Grounding & Safety
 
