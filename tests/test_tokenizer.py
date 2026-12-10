@@ -46,6 +46,13 @@ def test_synonym_expansion_herb():
     assert "gooseberry" in tokens    # from English "Indian Gooseberry"
 
 
+def test_pharmacopoeia_synonym_hayagandha_expands_to_ashwagandha():
+    # The Pharmacopoeia lists Hayagandha among Ashwagandha's Sanskrit names.
+    tokens = tokenize_ayurvedic("Hayagandha root")
+    assert "ashwagandha" in tokens
+    assert "withania" in tokens
+
+
 def test_synonym_expansion_disease():
     # "Amavata" maps to the arthritis entry (Ayurvedic <-> modern).
     tokens = tokenize_ayurvedic("Amavata chikitsa")
