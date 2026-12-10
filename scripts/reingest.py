@@ -55,7 +55,10 @@ from src.ingestion.pipeline import PROJECT_ROOT, build_corpus, run_ingestion
 CACHE_DIR = PROJECT_ROOT / "data" / "cache"
 STORE_FILES = (bm25_store.DEFAULT_INDEX_PATH.name, parent_store.DEFAULT_STORE_PATH.name)
 TRIAL_CALLS_PER_MONTH = 1000
-COMPARISON_CALLS = 330          # before 60 + after 270: scripts/run_comparison.py full_budget()
+# before 30 + after 270, from scripts/run_comparison.py full_budget(). The 30 eval
+# query embeddings are already in data/cache/embedding_cache.json, so "before" is
+# just its 30 rerank calls (it was 60 when the queries still had to be embedded).
+COMPARISON_CALLS = 300
 FLAGS = ("apply_font_char_map", "bm25_fold_diacritics", "split_glued_ocr_words", "contextual_chunk_headers",
          "exclude_charaka", "exclude_ah_srikantha_murthy", "exclude_ah_sanskrit_commentaries")
 

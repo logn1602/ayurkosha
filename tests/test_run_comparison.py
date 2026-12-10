@@ -43,9 +43,9 @@ def test_reingest_plan_quotes_the_same_comparison_budget():
         "reingest", Path(__file__).resolve().parents[1] / "scripts" / "reingest.py")
     reingest = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(reingest)
-    b = rc.full_budget(30, cached_queries=0)
-    assert reingest.COMPARISON_CALLS == b["before"] + b["after"]
-    assert b["reingest"] + reingest.COMPARISON_CALLS == b["total"]
+    b = rc.full_budget(30, cached_queries=30)        # the 30 query embeddings are cached
+    assert reingest.COMPARISON_CALLS == b["before"] + b["after"] == 300
+    assert b["reingest"] + reingest.COMPARISON_CALLS == b["total"] == 537
 
 
 @pytest.mark.parametrize("phase, vectors, chunks, headers, ok", [
