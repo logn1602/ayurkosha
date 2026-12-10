@@ -9,6 +9,10 @@ MRR. Two phases bracket the re-ingestion (scripts/reingest.py):
            Configs: rrf, rerank.
   after    NEW index + NEW stores, flags as configured (on).
            Configs: rrf, rerank, rerank_mmr, rerank_hyde.
+  recheck  after a later change to the index or stores (e.g. re-embedded
+           chunks), the same as "after" but rrf and rerank only, compared
+           with the latest complete "after" folder.
+           Configs: rrf, rerank.
 
 Clean runs are deterministic (identical across repeats), so every config runs
 once; only HyDE configs repeat (--hyde-runs, default 3), because Claude's
@@ -82,7 +86,10 @@ CONFIGS = {
 PHASES = {
     "before": ["rrf", "rerank"],
     "after": ["rrf", "rerank", "rerank_mmr", "rerank_hyde"],
+    "recheck": ["rrf", "rerank"],
 }
+# The phase each phase is compared with (its runs are shown as "<baseline>:<config>").
+BASELINE = {"after": "before", "recheck": "after"}
 # The flags whose effect the old index predates; all forced off in "before".
 NEW_TEXT_FLAGS = ("apply_font_char_map", "bm25_fold_diacritics", "split_glued_ocr_words",
                   "contextual_chunk_headers")
@@ -148,8 +155,9 @@ def consistency_error(phase: str, n_vectors: int, n_chunks: int, stores_have_hea
                 f"store has {n_chunks} chunks: index and stores are from different builds.")
     if phase == "before" and stores_have_headers:
         return "The local stores are the NEW build (chunks carry context headers); 'before' needs the old ones."
-    if phase == "after" and not stores_have_headers:
-        return "The local stores are the OLD build (no context headers); run 'after' once reingest.py has promoted."
+    if phase in ("after", "recheck") and not stores_have_headers:
+        return (f"The local stores are the OLD build (no context headers); run '{phase}' once reingest.py "
+                "has promoted.")
     return None
 
 
@@ -230,11 +238,12 @@ def plan_tasks(configs: list[str], hyde_runs: int, dataset: list[dict],
 
 def report(current: dict[str, list[tuple[dict, list[dict]]]], labels: dict[str, list[str]],
            before: dict[str, list[tuple[dict, list[dict]]]] | None = None,
-           supporting: dict[str, list[str]] | None = None) -> tuple[dict, list[str], list[str]]:
+           supporting: dict[str, list[str]] | None = None,
+           baseline: str = "before") -> tuple[dict, list[str], list[str]]:
     """Rescored summaries, the summary table (Hit@6 / Recall@6 / MRR@6 at work and passage
     level, plus MRR@15) and the per-question breakdowns (work, then passage) for a phase
-    (and the before phase, if given)."""
-    groups = ([(f"before:{name}", runs) for name, runs in before.items()] if before else []) \
+    (and its baseline phase's runs, ``before``, labelled "<baseline>:<config>", if given)."""
+    groups = ([(f"{baseline}:{name}", runs) for name, runs in before.items()] if before else []) \
         + list(current.items())
     scored = [(label, [(meta, rescore(meta, traces, labels, supporting=supporting)["summary"])
                        for meta, traces in runs]) for label, runs in groups]
@@ -243,7 +252,7 @@ def report(current: dict[str, list[tuple[dict, list[dict]]]], labels: dict[str, 
     columns = [(label, [traces for _, traces in runs]) for label, runs in groups]
     comparisons = [("rrf", "rerank")] if {"rrf", "rerank"} <= set(current) else []
     if before and "rerank" in before and "rerank" in current:
-        comparisons.append(("before:rerank", "rerank"))
+        comparisons.append((f"{baseline}:rerank", "rerank"))
     work = per_question_table(columns, labels, tuple(comparisons))
     tables = ["### Work level: rank of the first gold-work chunk", "", *work]
     if supporting:
@@ -306,10 +315,11 @@ def main():
                 print(f"  {name:<12} {what} ({left} of {len(dataset)} questions left)")
     print(f"This phase{' (what is left)' if resume_dir else ''}: Cohere {est['cohere']['total']} {est['cohere']} | "
           f"Claude (Haiku) {est['claude_haiku']}")
-    print(f"\nFull budget (Cohere calls): before {budget['before']} + re-ingest {budget['reingest']} + "
-          f"after {budget['after']} = {budget['total']} of {TRIAL_CALLS_PER_MONTH}/month "
-          f"-> margin {budget['margin']} ({budget['margin'] / TRIAL_CALLS_PER_MONTH:.0%}). "
-          f"Claude: {budget['claude_haiku']} Haiku calls (HyDE).")
+    if args.phase in ("before", "after"):
+        print(f"\nFull budget (Cohere calls): before {budget['before']} + re-ingest {budget['reingest']} + "
+              f"after {budget['after']} = {budget['total']} of {TRIAL_CALLS_PER_MONTH}/month "
+              f"-> margin {budget['margin']} ({budget['margin'] / TRIAL_CALLS_PER_MONTH:.0%}). "
+              f"Claude: {budget['claude_haiku']} Haiku calls (HyDE).")
     if not args.run:
         print("\nDRY RUN: no API calls. Pass --run to execute.")
         return
@@ -327,7 +337,8 @@ def main():
     if mismatches:
         sys.exit("Aborting: the queries would not run the way these stores were built: " + "; ".join(mismatches))
 
-    before_dir = latest_phase_dir("before", complete=True) if args.phase == "after" else None
+    baseline = BASELINE.get(args.phase)
+    before_dir = latest_phase_dir(baseline, complete=True) if baseline else None
     phase_dir = resume_dir or RUNS_DIR / f"{args.phase}_{datetime.now():%Y%m%d_%H%M%S}"
     resume_cmd = f"python scripts/run_comparison.py --phase {args.phase} --run --resume {phase_dir}"
     for round_no in range(max((len(todo) for todo in tasks.values()), default=0)):
@@ -356,7 +367,7 @@ def main():
             files[meta["config"]["name"]].append(str(path))
     labels, supporting = load_labels(args.dataset), load_gold_passages(args.dataset)
     before = load_phase_runs(before_dir) if before_dir else None
-    summaries, summary_lines, table = report(runs, labels, before, supporting)
+    summaries, summary_lines, table = report(runs, labels, before, supporting, baseline=baseline or "before")
     doc = [f"# Comparison: {args.phase}{' (with ' + before_dir.name + ')' if before_dir else ''}", "",
            "## Summary", "",
            "Rescored from the saved traces against the current labels; single run, "

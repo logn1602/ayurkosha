@@ -72,6 +72,8 @@ def test_reingest_plan_quotes_the_same_comparison_budget():
     ("after", 22718, 22718, True, True),      # new index + new stores
     ("after", 46827, 22718, True, False),     # .env still points at the old index
     ("after", 22718, 22718, False, False),    # stores not promoted
+    ("recheck", 22718, 22718, True, True),    # re-embedded in place: same counts, headers
+    ("recheck", 22718, 22718, False, False),
 ])
 def test_consistency_checks(phase, vectors, chunks, headers, ok):
     assert (rc.consistency_error(phase, vectors, chunks, headers) is None) == ok
@@ -94,3 +96,12 @@ def test_after_phase_keeps_flags(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["run_comparison.py", "--phase", "after"])
     rc.main()
     assert all(getattr(settings, f) is True for f in rc.NEW_TEXT_FLAGS)
+
+
+def test_recheck_phase_runs_rrf_and_rerank_against_the_after_phase(monkeypatch, capsys):
+    assert rc.PHASES["recheck"] == ["rrf", "rerank"] and rc.BASELINE["recheck"] == "after"
+    assert rc.estimate_calls(rc.PHASES["recheck"], 30, cached_queries=30)["cohere"]["total"] == 30
+    monkeypatch.setattr(sys, "argv", ["run_comparison.py", "--phase", "recheck"])
+    rc.main()                                              # dry run: no API calls
+    out = capsys.readouterr().out
+    assert "DRY RUN" in out and "Full budget" not in out
