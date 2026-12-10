@@ -360,7 +360,7 @@ def main():
     doc = [f"# Comparison: {args.phase}{' (with ' + before_dir.name + ')' if before_dir else ''}", "",
            "## Summary", "",
            "Rescored from the saved traces against the current labels; single run, "
-           "or mean (min–max) over repeats.", "", *summary_lines, "",
+           "or mean (min-max) over repeats.", "", *summary_lines, "",
            "## Per question: rank of the first gold hit", "", *table]
     print("\n" + "\n".join(doc))
     (phase_dir / "per_question.md").write_text("\n".join(doc) + "\n", encoding="utf-8")

@@ -259,14 +259,14 @@ def _fmt(vals: list[float]) -> str:
         return "n/a"
     if len(vals) == 1:
         return f"{vals[0]:.3f}"
-    return f"{sum(vals) / len(vals):.3f} ({min(vals):.3f}–{max(vals):.3f})"
+    return f"{sum(vals) / len(vals):.3f} ({min(vals):.3f}-{max(vals):.3f})"
 
 
 def summary_table(groups: list[tuple[str, list[tuple[dict[str, Any], dict[str, Any]]]]]) -> list[str]:
     """Markdown table of Hit@k, Recall@k, MRR@k (headline) and full-list MRR@n per config.
 
     ``groups`` is [(label, [(run metadata, summary), ...])]; repeated runs show
-    as mean (min–max). MRR@n is n/a for rerank_mmr, whose scored list is k deep.
+    as mean (min-max). MRR@n is n/a for rerank_mmr, whose scored list is k deep.
     """
     metas = [meta for _, runs in groups for meta, _ in runs]
     k = metas[0]["config"]["k"] if metas else settings.top_k_final
