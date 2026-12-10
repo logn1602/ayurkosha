@@ -24,13 +24,17 @@ exact number of changed chunks, Cohere embed calls, tokens and time.
   2. ask Pinecone which changed chunks (and chunks with no BM25 tokens)
      already carry their new header: a run stopped by the Cohere quota
      resumes where it stopped
-  3. embed the rest in batches of 96 and upsert them into the live index
-  4. verify every changed chunk now carries its new header in Pinecone
-  5. back up data/cache/{bm25_index.pkl,parent_store.json} to
-     data/cache/backup_<timestamp>/ and promote the staged stores
+  3. save the vectors and metadata those chunks have now to
+     data/cache/backup_<timestamp>/previous_vectors.jsonl, so they can be put
+     back with Pinecone upserts alone (no Cohere calls)
+  4. embed the rest in batches of 96 and upsert them into the live index
+  5. verify every changed chunk now carries its new header in Pinecone
+  6. back up data/cache/{bm25_index.pkl,parent_store.json} to the same
+     backup folder and promote the staged stores
 """
 
 import argparse
+import json
 import logging
 import math
 import shutil
@@ -153,10 +157,26 @@ def _fetch_headers(ids: list[str], index) -> dict[str, str]:
     return out
 
 
-def promote_stores(staging: Path, cache: Path) -> Path:
-    """Back up the live stores, then copy the staged ones into place. Returns the backup dir."""
-    backup = cache / f"backup_{datetime.now():%Y%m%d_%H%M%S}"
-    backup.mkdir(parents=True, exist_ok=False)
+def save_previous_vectors(ids: list[str], index, path: Path) -> int:
+    """Write what Pinecone holds for ``ids`` (values + metadata) as JSON lines; returns the count."""
+    from src.ingestion.pinecone_store import _with_retry
+
+    n = 0
+    with open(path, "w", encoding="utf-8") as f:
+        for i in range(0, len(ids), FETCH_BATCH):
+            resp = _with_retry(index.fetch, ids=ids[i:i + FETCH_BATCH], what="fetch")
+            vectors = resp.get("vectors", {}) if isinstance(resp, dict) else getattr(resp, "vectors", {})
+            for vid, vec in vectors.items():
+                get = vec.get if isinstance(vec, dict) else (lambda k, v=vec: getattr(v, k, None))
+                f.write(json.dumps({"id": vid, "values": list(get("values") or []),
+                                    "metadata": dict(get("metadata") or {})}, ensure_ascii=False) + "\n")
+                n += 1
+    return n
+
+
+def promote_stores(staging: Path, cache: Path, backup: Path) -> Path:
+    """Back up the live stores into ``backup``, then copy the staged ones into place."""
+    backup.mkdir(parents=True, exist_ok=True)
     for name in STORE_FILES:
         if (cache / name).exists():
             shutil.copy2(cache / name, backup / name)
@@ -186,6 +206,10 @@ def run(corpus: dict[str, Any], cache: Path | None = None) -> int:
     print(f"{len(changed)} chunks to check; {len(changed) - len(todo)} already carry their header in "
           f"'{settings.pinecone_index_name}'; embedding {len(todo)} "
           f"({math.ceil(len(todo) / MAX_BATCH)} Cohere calls).")
+    backup = cache / f"backup_{datetime.now():%Y%m%d_%H%M%S}"
+    backup.mkdir(parents=True, exist_ok=False)
+    saved = save_previous_vectors([c["chunk_id"] for c in todo], index, backup / "previous_vectors.jsonl")
+    print(f"Saved the current vectors of {saved} chunks to {backup / 'previous_vectors.jsonl'}.")
     done = 0
     try:
         for i in range(0, len(todo), MAX_BATCH):
@@ -198,7 +222,8 @@ def run(corpus: dict[str, Any], cache: Path | None = None) -> int:
             print(f"  upserted {done}/{len(todo)}")
     except CohereQuotaExhausted as exc:
         print(f"\nStopped after {done} chunks: {exc}\nRe-run the same command after the quota resets: "
-              "chunks already updated are skipped. Local stores are untouched.", file=sys.stderr)
+              f"chunks already updated are skipped. Local stores are untouched; the vectors replaced so "
+              f"far are saved in {backup}.", file=sys.stderr)
         return 2
 
     have = _fetch_headers([c["chunk_id"] for c in changed], index)
@@ -207,7 +232,7 @@ def run(corpus: dict[str, Any], cache: Path | None = None) -> int:
         print(f"{len(stale)} chunks don't show their new header in Pinecone yet (e.g. {stale[:3]}). "
               "Stores NOT promoted. Re-run the same command.", file=sys.stderr)
         return 3
-    backup = promote_stores(staging, cache)
+    promote_stores(staging, cache, backup)
     print(f"\nDone: {len(changed)} chunks carry their new header in '{settings.pinecone_index_name}'; "
           f"staged stores promoted to {cache}. Previous stores backed up to {backup}.")
     return 0

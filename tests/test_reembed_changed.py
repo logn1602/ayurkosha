@@ -5,6 +5,7 @@ Run: python -m pytest tests/test_reembed_changed.py
 
 import copy
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -44,7 +45,7 @@ class FakeIndex:
         self.upserted = []
 
     def fetch(self, ids):
-        return {"vectors": {i: {"metadata": self.meta[i]} for i in ids if i in self.meta}}
+        return {"vectors": {i: {"values": [0.5, 0.5], "metadata": self.meta[i]} for i in ids if i in self.meta}}
 
     def upsert(self, vectors):
         for v in vectors:
@@ -103,7 +104,11 @@ def test_run_reembeds_only_changed_chunks_and_promotes_stores(cache, services):
     assert index.meta["ah_2_P0_C0"]["context_header"] == f"{AH} > Annexure VI"
     live = {c["chunk_id"]: c for c in bm25_store.load_bm25_index(cache / "bm25_index.pkl").chunks}
     assert live["ah_2_P0_C0"]["metadata"]["context_header"] == f"{AH} > Annexure VI"
-    assert len(list(cache.glob("backup_*"))) == 1
+    (backup,) = cache.glob("backup_*")
+    assert sorted(p.name for p in backup.iterdir()) == ["bm25_index.pkl", "parent_store.json",
+                                                        "previous_vectors.jsonl"]
+    saved = [json.loads(line) for line in (backup / "previous_vectors.jsonl").read_text().splitlines()]
+    assert saved == [{"id": "ah_2_P0_C0", "values": [0.5, 0.5], "metadata": OLD[1]["metadata"]}]
 
 
 def test_run_resumes_without_reembedding_updated_chunks(cache, services):
@@ -139,4 +144,7 @@ def test_run_stops_cleanly_on_quota(cache, services, monkeypatch):
 
     monkeypatch.setattr(embedder, "embed_documents", quota)
     assert reembed.run(_new_corpus(), cache=cache) == 2
-    assert not list(cache.glob("backup_*"))     # local stores untouched
+    (backup,) = cache.glob("backup_*")
+    assert [p.name for p in backup.iterdir()] == ["previous_vectors.jsonl"]    # stores not promoted
+    live = bm25_store.load_bm25_index(cache / "bm25_index.pkl").chunks
+    assert live[1]["metadata"]["context_header"] == OLD[1]["metadata"]["context_header"]
