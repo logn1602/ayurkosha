@@ -20,6 +20,7 @@ import re
 from typing import Any
 
 from config.settings import settings
+from src.utils.anthropic_errors import raise_if_account_error
 
 logger = logging.getLogger(__name__)
 
@@ -73,8 +74,12 @@ def judge_answer(
 
     Returns:
         On success: {"ok": True, "faithfulness": int, "relevance": int,
-        "completeness": int, "reasoning": str}. On any failure:
-        {"ok": False, "error": str} — never raises.
+        "completeness": int, "reasoning": str}. On any other failure:
+        {"ok": False, "error": str}.
+
+    Raises:
+        AnthropicAccountError: out of credits, a billing/usage limit, or a
+            missing/rejected key, since every later judge call would fail too.
     """
     prompt = _JUDGE_TEMPLATE.format(
         question=question,
@@ -93,7 +98,8 @@ def judge_answer(
             b.text for b in resp.content if getattr(b, "type", None) == "text"
         )
         scores = _parse_scores(text)
-    except Exception as exc:  # noqa: BLE001 — degrade gracefully (e.g. no credits)
+    except Exception as exc:  # noqa: BLE001: degrade gracefully on a passing failure
+        raise_if_account_error(exc, "judge")        # no credits / bad key: stop the run
         logger.warning("LLM judge failed (%s).", exc)
         return {"ok": False, "error": str(exc)}
 

@@ -30,6 +30,7 @@ from __future__ import annotations
 import logging
 
 from config.settings import settings
+from src.utils.anthropic_errors import raise_if_account_error
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +71,10 @@ def generate_hypothetical_document(query: str) -> str | None:
     Returns:
         The generated passage, or None if the query is empty, the response is
         empty, or the Claude call fails.
+
+    Raises:
+        AnthropicAccountError: out of credits, a billing/usage limit, or a
+            missing/rejected key (src/utils/anthropic_errors.py).
     """
     query = query.strip()
     if not query:
@@ -85,7 +90,10 @@ def generate_hypothetical_document(query: str) -> str | None:
         passage = "".join(
             block.text for block in resp.content if getattr(block, "type", None) == "text"
         ).strip()
-    except Exception as exc:  # noqa: BLE001 — degrade gracefully on any failure
+    except Exception as exc:  # noqa: BLE001: degrade gracefully on a passing failure
+        # Out of credits / billing / bad key: no Claude call can work, so say so
+        # instead of quietly searching without HyDE (an eval would mislabel it).
+        raise_if_account_error(exc, "HyDE")
         logger.warning("HyDE generation failed (%s); skipping HyDE vector.", exc)
         return None
 

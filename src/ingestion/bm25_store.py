@@ -18,9 +18,11 @@ from __future__ import annotations
 
 import logging
 import pickle
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from config.settings import settings
 from src.retrieval.tokenizer import tokenize_ayurvedic
 
 logger = logging.getLogger(__name__)
@@ -29,13 +31,29 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INDEX_PATH = PROJECT_ROOT / "data" / "cache" / "bm25_index.pkl"
 
 
-class BM25Index:
-    """A fitted BM25 model plus the chunk payloads it was built from."""
+# Corpus settings that shape what a build contains; stamped into the index.
+BUILD_FLAGS = ("apply_font_char_map", "bm25_fold_diacritics", "split_glued_ocr_words", "contextual_chunk_headers",
+               "exclude_charaka", "exclude_ah_srikantha_murthy", "exclude_ah_sanskrit_commentaries")
 
-    def __init__(self, bm25: Any, chunks: list[dict[str, Any]]):
+
+def build_record() -> dict[str, Any]:
+    """The corpus settings in force now, as a build stamps them into its index."""
+    return {"built_at": datetime.now().isoformat(timespec="seconds"),
+            **{flag: getattr(settings, flag) for flag in BUILD_FLAGS}}
+
+
+class BM25Index:
+    """A fitted BM25 model plus the chunk payloads it was built from.
+
+    ``build_info`` records the corpus settings the index was built with
+    (indexes pickled before it existed have none: read it with getattr).
+    """
+
+    def __init__(self, bm25: Any, chunks: list[dict[str, Any]], build_info: dict[str, Any] | None = None):
         self._bm25 = bm25
         # Store only what retrieval needs to return, in corpus order.
         self.chunks = chunks
+        self.build_info = build_info
 
     def __len__(self) -> int:
         return len(self.chunks)
@@ -107,7 +125,7 @@ def build_bm25_index(children: list[dict[str, Any]]) -> BM25Index:
 
     bm25 = BM25Okapi(corpus_tokens)
     logger.info("Built BM25 index over %d chunks.", len(payloads))
-    return BM25Index(bm25, payloads)
+    return BM25Index(bm25, payloads, build_info=build_record())
 
 
 def save_bm25_index(index: BM25Index, path: str | Path = DEFAULT_INDEX_PATH) -> Path:

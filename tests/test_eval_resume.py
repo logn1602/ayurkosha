@@ -8,6 +8,7 @@ partway through a run and the resume after it can be checked end to end.
 Run: python -m pytest tests/test_eval_resume.py
 """
 
+import copy
 import importlib.util
 import json
 from pathlib import Path
@@ -17,7 +18,10 @@ import pytest
 from config.settings import settings
 from src.evaluation import run_eval as re_mod
 from src.evaluation.traces import read_trace
+from src.ingestion.bm25_store import BUILD_FLAGS
 from src.ingestion.embedder import CohereQuotaExhausted
+from src.utils.anthropic_errors import AnthropicAccountError
+from tests.conftest import FAKE_STORES
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -222,26 +226,142 @@ def test_resume_refuses_a_different_setup(stack, monkeypatch, change, expected):
     assert (path.read_bytes(), path.with_suffix(".jsonl").read_bytes()) == before
 
 
-def test_resume_reruns_questions_whose_generation_failed(stack, monkeypatch):
+@pytest.fixture
+def generation(monkeypatch):
+    """Fake generation: ``fail`` maps a question to the error its next answer raises."""
     from src.generation import generator
     monkeypatch.setattr(re_mod, "expand_to_parents", lambda chunks, store: chunks)
     monkeypatch.setattr(re_mod, "reorder_chunks", lambda chunks: chunks)
     monkeypatch.setattr(re_mod, "build_context", lambda chunks: ("ctx", [{"citation_number": 1, "document": "d"}]))
-    failures = ["question 2"]                              # fails once, like credits running out
+    fake = {"fail": {}, "answered": []}
 
     def generate(question, context):
-        if question in failures:
-            failures.remove(question)
-            raise RuntimeError("Your credit balance is too low")
+        if question in fake["fail"]:
+            raise fake["fail"].pop(question)
+        fake["answered"].append(question)
         return "Answer【1】. Consult a qualified practitioner (Vaidya)."
     monkeypatch.setattr(generator, "generate_answer", generate)
+    return fake
 
+
+def test_resume_reruns_questions_whose_generation_failed(stack, generation):
+    generation["fail"]["question 2"] = RuntimeError("Error code: 400 - prompt is too long")   # one-question failure
     first = _run(stack, mode="both")
     assert first["status"] == "VALID" and first["summary"]["generation"]["answered"] == 3
     stack.reranked.clear()
     second = _run(stack, mode="both", resume=first["saved_to"])
     assert stack.reranked == ["question 2"]
     assert second["summary"]["generation"]["answered"] == 4
+
+
+# ── Anthropic account errors stop the run ─────────────────────────────
+
+def _out_of_credits():
+    return RuntimeError("Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', "
+                        "'message': 'Your credit balance is too low to access the Anthropic API.'}}")
+
+
+def test_out_of_credits_in_generation_stops_before_any_more_reranks(stack, generation):
+    generation["fail"]["question 2"] = _out_of_credits()
+    with pytest.raises(AnthropicAccountError, match="Claude generation failed: out of credits"):
+        _run(stack, mode="both")
+    assert stack.reranked == ["question 1", "question 2"]          # questions 3 and 4 never reranked
+    (path,) = stack.out.glob("*.json")
+    payload, meta, _ = _files(path)
+    assert payload["status"] == meta["status"] == "INCOMPLETE"
+    assert [r["id"] for r in payload["results"]] == ["q1"] and "AnthropicAccountError" in payload["error"]
+
+    stack.reranked.clear()                                         # credits topped up: resume
+    payload = _run(stack, mode="both", resume=path)
+    assert stack.reranked == ["question 2", "question 3", "question 4"]
+    assert payload["status"] == "VALID" and payload["summary"]["generation"]["answered"] == 4
+
+
+@pytest.mark.parametrize("error", [
+    RuntimeError("Error code: 401 - authentication_error: invalid x-api-key"),
+    RuntimeError("You have reached your specified API usage limits. You will regain access on 2027-01-01."),
+    RuntimeError("ANTHROPIC_API_KEY is not set."),
+])
+def test_other_account_errors_stop_the_run_too(stack, generation, error):
+    generation["fail"]["question 1"] = error
+    with pytest.raises(AnthropicAccountError):
+        _run(stack, mode="both")
+    assert stack.reranked == ["question 1"]
+
+
+def test_sdk_status_codes_are_recognized():
+    import anthropic
+    import httpx
+    from src.utils.anthropic_errors import account_error_reason
+
+    def sdk_error(cls, status, message):
+        response = httpx.Response(status, request=httpx.Request("POST", "https://api.anthropic.com/v1/messages"))
+        return cls(message, response=response, body=None)
+    assert "401" in account_error_reason(sdk_error(anthropic.AuthenticationError, 401, "invalid x-api-key"))
+    assert "403" in account_error_reason(sdk_error(anthropic.PermissionDeniedError, 403, "not allowed"))
+    assert account_error_reason(sdk_error(anthropic.BadRequestError, 400, "prompt is too long")) is None
+    assert account_error_reason(sdk_error(anthropic.RateLimitError, 429, "rate limit exceeded")) is None
+    assert account_error_reason(sdk_error(anthropic.InternalServerError, 529, "overloaded")) is None
+
+
+def test_out_of_credits_in_the_judge_stops_the_run(stack, generation, monkeypatch):
+    from src.evaluation import llm_judge
+
+    class _Client:
+        class messages:
+            @staticmethod
+            def create(**kw):
+                raise _out_of_credits()
+    monkeypatch.setattr(llm_judge, "_get_client", lambda: _Client())
+    with pytest.raises(AnthropicAccountError, match="Claude judge failed"):
+        _run(stack, mode="both", judge=True)
+    assert stack.reranked == ["question 1"]
+
+
+def test_out_of_credits_in_hyde_stops_before_that_questions_rerank(stack, monkeypatch):
+    from src.query import hyde
+
+    class _Client:
+        class messages:
+            @staticmethod
+            def create(**kw):
+                raise _out_of_credits()
+    monkeypatch.setattr(re_mod, "generate_hypothetical_document", hyde.generate_hypothetical_document)
+    monkeypatch.setattr(hyde, "_get_client", lambda: _Client())
+    with pytest.raises(AnthropicAccountError, match="Claude HyDE failed"):
+        _run(stack, use_hyde=True)
+    assert stack.reranked == []                                    # HyDE runs before the rerank
+
+
+# ── the header records what the stores contain ────────────────────────
+
+def test_header_records_the_detected_stores_and_mismatches(stack, run_stores, monkeypatch):
+    run_stores["text_flags"].update({flag: False for flag in BUILD_FLAGS})     # an old, unfolded build
+    run_stores["sources"]["charaka_samhita_pv_sharma.pdf"] = 6168
+    monkeypatch.setattr(settings, "bm25_fold_diacritics", True)                # queries fold
+    monkeypatch.setattr(settings, "exclude_charaka", True)                     # settings claim an exclusion
+    payload = _run(stack)
+    _, meta, _ = _files(Path(payload["saved_to"]))
+    assert meta["stores"]["text_flags"]["exclude_charaka"] is False            # from the stores, not settings
+    assert "charaka_samhita_pv_sharma.pdf" in meta["stores"]["sources"]
+    assert meta["query_settings"]["bm25_fold_diacritics"] is True
+    assert len(meta["store_query_mismatches"]) == 1
+    assert "built with False" in meta["store_query_mismatches"][0]
+
+
+def test_resume_refuses_when_the_stores_changed(stack, run_stores):
+    path, _ = _crash_at(stack)
+    run_stores["bm25_chunks"], run_stores["pinecone"]["vectors"] = 22718, 22718   # re-ingest promoted meanwhile
+    stack.reranked.clear()
+    with pytest.raises(re_mod.ResumeMismatch, match=r"stores changed since the run started \(bm25_chunks"):
+        _run(stack, resume=path)
+    assert stack.reranked == []
+
+
+def test_resume_tolerates_an_unknown_pinecone_count(stack, run_stores):
+    path, _ = _crash_at(stack)
+    run_stores["pinecone"]["vectors"] = None                       # Pinecone didn't answer this time
+    assert _run(stack, resume=path)["status"] == "VALID"
 
 
 def test_resume_settings_come_from_the_saved_run(stack):
@@ -286,7 +406,9 @@ def comparison(stack, monkeypatch, tmp_path):
         monkeypatch.setattr(settings, flag, True)          # restored at teardown ("before" turns them off)
     monkeypatch.setattr(rc, "PROJECT_ROOT", tmp_path)
     monkeypatch.setattr(rc, "RUNS_DIR", tmp_path / "runs")
-    monkeypatch.setattr(rc, "_local_stores", lambda: (100, False))
+    old_build = {**copy.deepcopy(FAKE_STORES), "bm25_chunks": 100,
+                 "text_flags": {flag: False for flag in BUILD_FLAGS}}      # what the before phase expects
+    monkeypatch.setattr(rc, "_local_stores", lambda: copy.deepcopy(old_build))
     monkeypatch.setattr(rc, "_index_vector_count", lambda name: 100)
     monkeypatch.setattr(rc, "_count_cached_queries", lambda questions: len(questions))
 

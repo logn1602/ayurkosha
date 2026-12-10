@@ -121,6 +121,23 @@ def infer_text_name(source: str) -> str | None:
     return None
 
 
+# Source files with an unusable text layer, by the setting that keeps them out
+# of the index (see docs/corpus_text_fixes.md).
+EXCLUDE_FLAGS = ("exclude_charaka", "exclude_ah_srikantha_murthy", "exclude_ah_sanskrit_commentaries")
+
+
+def exclusion_flag(source: str) -> str | None:
+    """The exclude_* setting that names this source file, or None (whatever the settings are)."""
+    name = (source or "").lower()
+    if infer_text_name(name) == "Charaka Samhita":
+        return "exclude_charaka"
+    if name.startswith("ashtanga_hridaya_srikantha_murthy"):
+        return "exclude_ah_srikantha_murthy"
+    if name.startswith("ashtanga_hridaya_sanskrit_commentaries"):
+        return "exclude_ah_sanskrit_commentaries"
+    return None
+
+
 def _roman_to_int(s: str) -> int | None:
     s = s.upper()
     if not all(ch in _ROMAN_MAP for ch in s):

@@ -5,11 +5,11 @@ One folder per comparison phase, written by `scripts/run_comparison.py --phase <
 | File | What it holds |
 |---|---|
 | `eval_<ts>_<config>.json` | the run's per-question metrics and summary |
-| `eval_<ts>_<config>.jsonl` | the **retrieval trace**: a run header (config, index, text flags, retrieval params, labels file + sha256, timestamp, summary), then one line per question with the ranked candidates at each stage (`fused`, `rerank`, `mmr`): chunk id, work, source, page, stage score |
+| `eval_<ts>_<config>.jsonl` | the **retrieval trace**: a run header (config, index, the query settings, what the stores hold as read from the data: source files, how the BM25 store was built, Pinecone vector count; retrieval params, labels file + sha256, timestamp, summary), then one line per question with the ranked candidates at each stage (`fused`, `rerank`, `mmr`): chunk id, work, source, page, stage score |
 | `per_question.md` | summary table with Hit@6, Recall@6, **MRR@6** at **work level** (lenient: any chunk of a gold work) and **passage level** (strict: a chunk on one of the row's `gold_passages`, or ±1 page of one in the same file; no ±1 for the Formulary), plus work-level MRR@15 (n/a for rerank_mmr); then the rank of the first hit per question and config at each level, with `+`/`-`/`=` where rerank helps or hurts |
 | `comparison.json` | the phase's summaries (rescored against the labels at run time) |
 
-Both files are written as the run goes, one question at a time. If a phase stops (quota, network, Ctrl-C),
+Both files are written as the run goes, one question at a time. If a phase stops (Cohere quota, Claude credits or billing, network, Ctrl-C),
 `python scripts/run_comparison.py --phase <phase> --resume` shows what is left and what it will cost, and
 adding `--run` continues it in the same folder: finished runs are kept and a stopped run picks up at its
 next question. Only VALID runs go into `per_question.md` and `comparison.json`.

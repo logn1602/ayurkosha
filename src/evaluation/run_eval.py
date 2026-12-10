@@ -47,7 +47,7 @@ from config.settings import settings
 from src.context.builder import build_context
 from src.context.parent_expand import expand_to_parents
 from src.context.reorder import reorder_chunks
-from src.evaluation import generation_metrics, retrieval_metrics, traces
+from src.evaluation import generation_metrics, retrieval_metrics, store_contents, traces
 from src.evaluation.aggregate import aggregate
 from src.ingestion import embedder
 from src.ingestion.parent_store import load_parent_store
@@ -57,6 +57,7 @@ from src.retrieval.fusion import reciprocal_rank_fusion
 from src.retrieval.keyword import keyword_search
 from src.query.hyde import generate_hypothetical_document
 from src.retrieval.semantic import semantic_search
+from src.utils.anthropic_errors import raise_if_account_error
 
 logger = logging.getLogger(__name__)
 
@@ -183,7 +184,10 @@ def evaluate_item(
             )
             gen["ok"] = True
             record["answer"] = answer
-        except Exception as exc:  # noqa: BLE001 — e.g. exhausted credits
+        except Exception as exc:  # noqa: BLE001: a one-question failure
+            # Out of credits / billing / bad key stops the run: every later
+            # question would spend a rerank and then fail here too.
+            raise_if_account_error(exc, "generation")
             logger.warning("Generation failed for %s (%s).", item.get("id"), exc)
             gen = {"ok": False, "error": str(exc)}
         record["generation"] = gen
@@ -271,11 +275,32 @@ def load_checkpoint(path: str | Path) -> dict[str, Any]:
     return {"results_path": results_path, "meta": meta, "payload": payload, "finished": finished, "redo": redo}
 
 
-def resume_mismatches(meta: dict[str, Any], config: dict[str, Any], dataset_path: str | Path) -> list[str]:
+def describe_run_stores() -> dict[str, Any]:
+    """What the stores this run reads contain, detected from them (store_contents).
+
+    Reads the local BM25 store the keyword retriever uses and asks Pinecone
+    for its vector count; if Pinecone can't answer, that is recorded and the
+    run goes on.
+    """
+    from src.ingestion import pinecone_store
+    from src.retrieval import keyword
+
+    vectors, error = None, None
+    try:
+        vectors = pinecone_store.index_vector_count()
+    except Exception as exc:  # noqa: BLE001: the count is a label, not a requirement
+        error = f"{type(exc).__name__}: {exc}"
+        logger.warning("Couldn't read the Pinecone vector count (%s); recording it as unknown.", error)
+    return store_contents.describe_stores(keyword._get_index(), pinecone_vectors=vectors, pinecone_error=error)
+
+
+def resume_mismatches(meta: dict[str, Any], config: dict[str, Any], dataset_path: str | Path,
+                      stores: dict[str, Any] | None = None) -> list[str]:
     """Why a saved run can't be continued with this config and setup ([] if it can).
 
-    The labels, index, text flags and retrieval params must all match the run
-    header, so both halves of a resumed run measure the same thing.
+    The labels, index, query settings, retrieval params and (when the header
+    recorded them) the stores' contents must all match the run header, so
+    both halves of a resumed run measure the same thing.
     """
     problems = []
     saved = meta.get("config") or {}
@@ -286,10 +311,18 @@ def resume_mismatches(meta: dict[str, Any], config: dict[str, Any], dataset_path
         problems.append(f"the labels file {dataset_path} changed since the run started")
     if meta.get("index") != settings.pinecone_index_name:
         problems.append(f"index is {meta.get('index')!r} in the run but {settings.pinecone_index_name!r} now")
-    for section, now in (("text_flags", traces.text_flags()), ("retrieval_params", traces.retrieval_params())):
-        recorded = meta.get(section) or {}
+    # Headers written before query_settings existed kept the same keys under text_flags.
+    recorded_query = meta.get("query_settings") or meta.get("text_flags") or {}
+    for section, recorded, now in (("query", recorded_query, store_contents.query_settings()),
+                                   ("retrieval", meta.get("retrieval_params") or {}, traces.retrieval_params())):
         problems += [f"{key} is {recorded.get(key)!r} in the run but {value!r} now"
                      for key, value in now.items() if recorded.get(key) != value]
+    if meta.get("stores") and stores is not None:
+        was, now = store_contents.stores_fingerprint(meta["stores"]), store_contents.stores_fingerprint(stores)
+        changed = [key for key in was if was[key] != now[key] and not (
+            key == "pinecone_vectors" and None in (was[key], now[key]))]
+        if changed:
+            problems.append("the stores changed since the run started (" + ", ".join(changed) + ")")
     return problems
 
 
@@ -314,10 +347,10 @@ class _RunFiles:
     """
 
     def __init__(self, path: Path, config: dict[str, Any], dataset_path: str | Path,
-                 n_questions: int, started: str, resumed_at: list[str]):
+                 n_questions: int, started: str, resumed_at: list[str], stores: dict[str, Any] | None):
         self.path, self.trace_path = path, path.with_suffix(".jsonl")
         self.config, self.dataset_path, self.n_questions = config, dataset_path, n_questions
-        self.started, self.resumed_at = started, resumed_at
+        self.started, self.resumed_at, self.stores = started, resumed_at, stores
 
     def payload(self, done: dict[int, tuple], status: str, error: BaseException | None = None) -> dict[str, Any]:
         records = [done[i][0] for i in sorted(done)]
@@ -355,7 +388,8 @@ class _RunFiles:
                                        sum(1 for r in records if r.get("rerank_skipped")))
         payload = self.payload(done, status, error)
         meta = traces.run_metadata(self.config, self.dataset_path, self.n_questions, status, payload["summary"],
-                                   timestamp=self.started, completed=len(records), resumed_at=self.resumed_at)
+                                   timestamp=self.started, completed=len(records), resumed_at=self.resumed_at,
+                                   stores=self.stores)
         traces.write_trace(self.trace_path, meta, [done[i][1] for i in sorted(done)])
         _save_results(payload, self.path)
         return payload
@@ -414,25 +448,31 @@ def run_eval(
     dataset = load_dataset(dataset_path)
     now = datetime.now().isoformat(timespec="seconds")
 
+    stores = describe_run_stores()
     done: dict[int, tuple[dict[str, Any], dict[str, Any]]] = {}
     if resume:
         state = load_checkpoint(resume)
-        problems = resume_mismatches(state["meta"], config, dataset_path)
+        problems = resume_mismatches(state["meta"], config, dataset_path, stores)
         if problems:
             raise ResumeMismatch(f"Can't resume {state['results_path'].name}: " + "; ".join(problems))
         ids = [item.get("id") for item in dataset]
         if None in ids or len(set(ids)) != len(ids):
             raise ResumeMismatch("Resume needs a unique 'id' on every question in the dataset.")
         done = {i: state["finished"][qid] for i, qid in enumerate(ids) if qid in state["finished"]}
+        # Keep the header's own record of the stores (checked unchanged above); a
+        # header from before stores were recorded stays without one.
         files = _RunFiles(state["results_path"], config, dataset_path, len(dataset),
                           started=state["meta"].get("timestamp") or now,
-                          resumed_at=[*state["meta"].get("resumed_at", []), now])
+                          resumed_at=[*state["meta"].get("resumed_at", []), now],
+                          stores=state["meta"].get("stores"))
         logger.info("Resuming %s: %d of %d questions finished; running %d (%s).",
                     files.path.name, len(done), len(dataset), len(dataset) - len(done),
                     ", ".join(f"{qid}: {why}" for qid, why in state["redo"].items()) or "none redone")
     else:
         files = _RunFiles(_results_path(output_dir, config_name), config, dataset_path, len(dataset),
-                          started=now, resumed_at=[])
+                          started=now, resumed_at=[], stores=stores)
+    for problem in store_contents.query_mismatches(stores, store_contents.query_settings()):
+        logger.warning("Stores and query settings disagree: %s.", problem)
     todo = [i for i in range(len(dataset)) if i not in done]
 
     logger.info("Evaluating %d questions (mode=%s, pipeline=%s, k=%d, judge=%s, hyde=%s).",
