@@ -1,0 +1,102 @@
+{
+  "phase": "before",
+  "index": "ayurkosha",
+  "flags": {
+    "apply_font_char_map": false,
+    "bm25_fold_diacritics": false,
+    "split_glued_ocr_words": false,
+    "contextual_chunk_headers": false
+  },
+  "stores": {
+    "bm25_chunks": 46826,
+    "sources": {
+      "afi_part1.pdf": 2934,
+      "afi_part2.pdf": 1156,
+      "api_all_volume.pdf": 6429,
+      "ashtanga_hridaya_sanskrit_commentaries.pdf": 13817,
+      "ashtanga_hridaya_srikantha_murthy_vol1.pdf": 4121,
+      "ashtanga_hridaya_vidyanath_illustrated.pdf": 3202,
+      "charaka_samhita_pv_sharma.pdf": 6168,
+      "sushruta_samhita_vol_1.pdf": 2604,
+      "sushruta_samhita_vol_2.pdf": 3214,
+      "sushruta_samhita_vol_3.pdf": 3181
+    },
+    "text_flags": {
+      "apply_font_char_map": false,
+      "bm25_fold_diacritics": false,
+      "split_glued_ocr_words": false,
+      "contextual_chunk_headers": false,
+      "exclude_charaka": false,
+      "exclude_ah_srikantha_murthy": false,
+      "exclude_ah_sanskrit_commentaries": false
+    },
+    "evidence": {
+      "apply_font_char_map": "1416 of 6429 Pharmacopoeia chunks hold legacy-font characters (¡ ¿ ¸ ¢)",
+      "bm25_fold_diacritics": "stored BM25 tokens of 200/200 sampled chunks equal their raw text tokenized with folding off, 89/200 with folding on",
+      "split_glued_ocr_words": "stored BM25 tokens of 200/200 sampled chunks equal their raw text tokenized with folding off, 89/200 with folding on",
+      "contextual_chunk_headers": "0 of 46826 chunks carry a context header",
+      "exclude_charaka": "in the store: charaka_samhita_pv_sharma.pdf (6168 chunks)",
+      "exclude_ah_srikantha_murthy": "in the store: ashtanga_hridaya_srikantha_murthy_vol1.pdf (4121 chunks)",
+      "exclude_ah_sanskrit_commentaries": "in the store: ashtanga_hridaya_sanskrit_commentaries.pdf (13817 chunks)"
+    },
+    "build_record": null,
+    "pinecone": {
+      "index": "ayurkosha",
+      "vectors": 46827,
+      "matches_bm25_chunk_count": true
+    }
+  },
+  "hyde_runs": 3,
+  "labels_file": "/Users/shubhdave/code/projects/ayurkosha/data/eval/eval_dataset.json",
+  "before_dir": null,
+  "summaries": {
+    "rrf": [
+      {
+        "n_questions": 30,
+        "rerank_skips": 0,
+        "retrieval": {
+          "recall_at_k": 0.7444,
+          "precision_at_k": 0.6889,
+          "mrr": 0.7415,
+          "mrr_at_k": 0.7344,
+          "hit_rate": 0.9333
+        },
+        "passage": {
+          "questions": 30,
+          "hit_rate": 0.6667,
+          "recall_at_k": 0.3628,
+          "mrr_at_k": 0.31
+        },
+        "pipeline": "rrf"
+      }
+    ],
+    "rerank": [
+      {
+        "n_questions": 30,
+        "rerank_skips": 0,
+        "retrieval": {
+          "recall_at_k": 0.7,
+          "precision_at_k": 0.6611,
+          "mrr": 0.7239,
+          "mrr_at_k": 0.715,
+          "hit_rate": 0.9
+        },
+        "passage": {
+          "questions": 30,
+          "hit_rate": 0.7,
+          "recall_at_k": 0.3898,
+          "mrr_at_k": 0.5133
+        },
+        "pipeline": "rerank"
+      }
+    ]
+  },
+  "trace_files": {
+    "rrf": [
+      "/Users/shubhdave/code/projects/ayurkosha/data/eval/runs/before_20261209_201027/eval_20261209_201028_rrf.jsonl"
+    ],
+    "rerank": [
+      "/Users/shubhdave/code/projects/ayurkosha/data/eval/runs/before_20261209_201027/eval_20261209_201037_rerank.jsonl"
+    ]
+  }
+}
