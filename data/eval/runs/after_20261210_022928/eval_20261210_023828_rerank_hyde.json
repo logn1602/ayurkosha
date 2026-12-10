@@ -1,0 +1,603 @@
+{
+  "status": "VALID",
+  "timestamp": "2026-12-10T02:38:28",
+  "config_name": "rerank_hyde",
+  "mode": "retrieval",
+  "pipeline": "rerank",
+  "k": 6,
+  "judge": false,
+  "hyde": true,
+  "dataset_size": 30,
+  "completed": 30,
+  "summary": {
+    "n_questions": 30,
+    "rerank_skips": 0,
+    "retrieval": {
+      "recall_at_k": 0.7833,
+      "precision_at_k": 0.7222,
+      "mrr": 0.8417,
+      "mrr_at_k": 0.8389,
+      "hit_rate": 0.9667
+    },
+    "passage": {
+      "questions": 30,
+      "hit_rate": 0.9,
+      "recall_at_k": 0.5935,
+      "mrr_at_k": 0.6678
+    }
+  },
+  "results": [
+    {
+      "id": "eval_001",
+      "question": "What are the Rasa, Guna, Virya, and Vipaka of Ashwagandha?",
+      "category": "pharmacopoeia",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.3333333333333333,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_002",
+      "question": "What are the Rasa, Guna, Virya, and Vipaka of Bibhitaka?",
+      "category": "pharmacopoeia",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_003",
+      "question": "What are the properties and therapeutic actions of Pippali?",
+      "category": "pharmacopoeia",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.5,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_004",
+      "question": "What are the therapeutic actions of Punarnava?",
+      "category": "pharmacopoeia",
+      "difficulty": "easy",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.16666666666666666,
+        "mrr": 0.3333333333333333,
+        "mrr_at_k": 0.3333333333333333,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.5,
+        "mrr_at_k": 0.3333333333333333
+      }
+    },
+    {
+      "id": "eval_005",
+      "question": "What is the classical action of Brahmi described as Medhya?",
+      "category": "pharmacopoeia",
+      "difficulty": "easy",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.5,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_006",
+      "question": "What are the properties of Gokshura and its action on the urinary system?",
+      "category": "pharmacopoeia",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.5,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.5,
+        "mrr_at_k": 0.5
+      }
+    },
+    {
+      "id": "eval_007",
+      "question": "What are the properties and actions of Guduchi?",
+      "category": "pharmacopoeia",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.3333333333333333,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_008",
+      "question": "What are the properties and actions of Shatavari?",
+      "category": "pharmacopoeia",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.8333333333333334,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_009",
+      "question": "What are the Rasa and Vipaka of Haritaki?",
+      "category": "pharmacopoeia",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.5
+      }
+    },
+    {
+      "id": "eval_010",
+      "question": "What are the ingredients and indications of Yogaraja Guggulu?",
+      "category": "formulation",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.6666666666666666,
+        "mrr": 0.5,
+        "mrr_at_k": 0.5,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.2
+      }
+    },
+    {
+      "id": "eval_011",
+      "question": "What are the ingredients and dose of Amavatari Rasa?",
+      "category": "formulation",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.8333333333333334,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_012",
+      "question": "What are the ingredients of Sitopaladi Churna and what is it used for?",
+      "category": "formulation",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.6666666666666666,
+        "mrr": 0.5,
+        "mrr_at_k": 0.5,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.5
+      }
+    },
+    {
+      "id": "eval_013",
+      "question": "What is Kaishora Guggulu used for?",
+      "category": "formulation",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.5,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_014",
+      "question": "What is the principal herb and indication of Rasnadi Kwatha Churna?",
+      "category": "formulation",
+      "difficulty": "easy",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.6666666666666666,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_015",
+      "question": "What is Vyoshadi Guggulu indicated for?",
+      "category": "formulation",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.8333333333333334,
+        "mrr": 0.5,
+        "mrr_at_k": 0.5,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.5
+      }
+    },
+    {
+      "id": "eval_016",
+      "question": "What are the three ingredients of Triphala and its uses?",
+      "category": "formulation",
+      "difficulty": "easy",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 0.5,
+        "mrr": 0.3333333333333333,
+        "mrr_at_k": 0.3333333333333333,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.3333333333333333,
+        "mrr_at_k": 0.3333333333333333
+      }
+    },
+    {
+      "id": "eval_017",
+      "question": "Which classical formulations are indicated for Amavata?",
+      "category": "clinical",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.16666666666666666,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.0196078431372549,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_018",
+      "question": "What is the initial line of treatment for Jwara (fever) in Ayurveda?",
+      "category": "clinical",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 0.5,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.10714285714285714,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_019",
+      "question": "How is Prameha classified and managed in Ayurveda?",
+      "category": "clinical",
+      "difficulty": "hard",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.3333333333333333,
+        "mrr_at_k": 0.5
+      }
+    },
+    {
+      "id": "eval_020",
+      "question": "What is the cause and treatment of Grahani in Ayurveda?",
+      "category": "clinical",
+      "difficulty": "hard",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.14285714285714285,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_021",
+      "question": "How is Atisara (diarrhoea) treated according to its stage?",
+      "category": "clinical",
+      "difficulty": "hard",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.3673469387755102,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_022",
+      "question": "What is the Ayurvedic approach to Pandu (anaemia)?",
+      "category": "clinical",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 0.6666666666666666,
+        "mrr": 0.5,
+        "mrr_at_k": 0.5,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.8666666666666667,
+        "mrr_at_k": 0.5
+      }
+    },
+    {
+      "id": "eval_023",
+      "question": "How is Kasa (cough) treated in Ayurveda?",
+      "category": "clinical",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.0,
+        "precision_at_k": 0.0,
+        "mrr": 0.08333333333333333,
+        "mrr_at_k": 0.0,
+        "hit": 0.0
+      },
+      "passage": {
+        "hit": 0.0,
+        "recall_at_k": 0.0,
+        "mrr_at_k": 0.0
+      }
+    },
+    {
+      "id": "eval_024",
+      "question": "What are the four therapeutic modalities for Arsha (haemorrhoids) in Sushruta?",
+      "category": "classical",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.6666666666666666,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.35714285714285715,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_025",
+      "question": "How is Kushtha (skin disease) managed in classical Ayurveda?",
+      "category": "classical",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 0.8333333333333334,
+        "mrr": 0.5,
+        "mrr_at_k": 0.5,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.2777777777777778,
+        "mrr_at_k": 0.5
+      }
+    },
+    {
+      "id": "eval_026",
+      "question": "What is Vamana Karma and when is it indicated?",
+      "category": "classical",
+      "difficulty": "easy",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.5,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_027",
+      "question": "What is Virechana Karma and what does it eliminate?",
+      "category": "classical",
+      "difficulty": "easy",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 0.0,
+        "recall_at_k": 0.0,
+        "mrr_at_k": 0.0
+      }
+    },
+    {
+      "id": "eval_028",
+      "question": "Why is Basti considered the foremost treatment for Vata?",
+      "category": "classical",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.5,
+        "mrr_at_k": 0.3333333333333333
+      }
+    },
+    {
+      "id": "eval_029",
+      "question": "What is Nasya Karma and for which disorders is it used?",
+      "category": "classical",
+      "difficulty": "easy",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.3333333333333333
+      }
+    },
+    {
+      "id": "eval_030",
+      "question": "What does Dinacharya (daily regimen) include in Ayurveda?",
+      "category": "classical",
+      "difficulty": "easy",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 0.0,
+        "recall_at_k": 0.0,
+        "mrr_at_k": 0.0
+      }
+    }
+  ],
+  "trace_file": "/Users/shubhdave/code/projects/ayurkosha/data/eval/runs/after_20261210_022928/eval_20261210_023828_rerank_hyde.jsonl",
+  "saved_to": "/Users/shubhdave/code/projects/ayurkosha/data/eval/runs/after_20261210_022928/eval_20261210_023828_rerank_hyde.json"
+}
