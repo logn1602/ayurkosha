@@ -7,10 +7,13 @@ Run (generation, needs $):   python scripts/run_eval.py --generation-only
 Run (everything + judge):    python scripts/run_eval.py --judge
 Default (retrieval + gen):   python scripts/run_eval.py
 Continue a stopped run:      python scripts/run_eval.py --resume data/eval/eval_results/<run>.json
+One retriever only:          python scripts/run_eval.py --retrieval-only --retrievers semantic
+Cap the rerank calls:        python scripts/run_eval.py --retrieval-only --max-reranks 30
 
 Results are saved after every question. A run that stops (quota, network,
 Ctrl-C) keeps its finished questions; --resume runs only the rest, with the
-saved run's own settings.
+saved run's own settings. Each run also writes a .log file beside its results
+with every warning, retry and skipped rerank.
 """
 
 import argparse
@@ -33,12 +36,14 @@ from src.evaluation.run_eval import (
     DEFAULT_DATASET,
     DEFAULT_OUTPUT_DIR,
     PIPELINES,
+    RETRIEVERS,
     resume_settings,
     run_eval,
 )
 
 # Settings a resumed run takes from the saved run; giving them with --resume is an error.
-RUN_SETTING_FLAGS = ("dataset", "output", "retrieval_only", "generation_only", "judge", "hyde", "pipeline", "top_k")
+RUN_SETTING_FLAGS = ("dataset", "output", "retrieval_only", "generation_only", "judge", "hyde", "pipeline", "top_k",
+                     "retrievers")
 
 
 def main(argv: list[str] | None = None):
@@ -66,6 +71,11 @@ def main(argv: list[str] | None = None):
                         help="Ranked list to score: RRF only, + Cohere rerank (default), or + MMR.")
     parser.add_argument("--top-k", type=int, default=None,
                         help="Retrieval cutoff k (default settings.top_k_final).")
+    parser.add_argument("--retrievers", nargs="+", choices=RETRIEVERS, default=None,
+                        help="Retrievers to fuse (default: semantic bm25). Give one to leave the other out.")
+    parser.add_argument("--max-reranks", type=int, default=None, metavar="N",
+                        help="Send at most N Cohere rerank requests, retries included; later questions skip "
+                             "rerank with reason 'cap hit' (and can be finished with --resume).")
     args = parser.parse_args(argv)
 
     if args.resume:
@@ -82,7 +92,8 @@ def main(argv: list[str] | None = None):
         elif args.generation_only:
             mode = "generation"
         run_kwargs = {"dataset_path": args.dataset or str(DEFAULT_DATASET), "mode": mode, "judge": args.judge,
-                      "k": args.top_k, "use_hyde": args.hyde, "pipeline": args.pipeline or "rerank"}
+                      "k": args.top_k, "use_hyde": args.hyde, "pipeline": args.pipeline or "rerank",
+                      "retrievers": args.retrievers or list(RETRIEVERS)}
 
     logging.basicConfig(
         level=logging.INFO,
@@ -95,21 +106,29 @@ def main(argv: list[str] | None = None):
     if args.resume:
         print(f"Resuming: {args.resume}")
     print(f"Mode: {run_kwargs['mode']}  |  Pipeline: {run_kwargs['pipeline']}  |  "
+          f"Retrievers: {'+'.join(run_kwargs['retrievers'])}  |  "
           f"Judge: {run_kwargs['judge']}  |  HyDE: {run_kwargs['use_hyde']}")
     print("=" * 50)
 
     payload = run_eval(
         output_dir=args.output or str(DEFAULT_OUTPUT_DIR),
         embed_cache=not args.no_embed_cache,
+        max_reranks=args.max_reranks,
         **run_kwargs,
     )
 
     print("\nSUMMARY")
     print(json.dumps(payload["summary"], ensure_ascii=False, indent=2))
     print(f"\nSaved to: {payload['saved_to']}")
+    if payload.get("log_file"):
+        print(f"Log: {payload['log_file']}")
 
     skips = payload["summary"]["rerank_skips"]
     print(f"Rerank skips: {skips}/{payload['summary']['n_questions']}  |  Status: {payload['status']}")
+    for r in payload.get("results", []):
+        if r.get("rerank_skipped"):
+            skip = r.get("rerank_skip") or {}
+            print(f"  {r.get('id')}: {skip.get('reason', 'unknown')} ({skip.get('error') or 'no error text'})")
     if payload["status"] == "INVALID" and not args.allow_rerank_skips:
         print("Run INVALID: some questions were scored on unranked results. Re-run just those with "
               f"--resume {payload['saved_to']}, or pass --allow-rerank-skips to accept.", file=sys.stderr)

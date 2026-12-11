@@ -5,13 +5,16 @@ any label file with zero API calls, and without the index or stores it ran on.
 
 Each run writes a JSONL file next to its JSON results:
 
-  line 1    {"type": "run", ...}       config, index, what the stores contain
-                                       (detected from them, not from settings),
-                                       the query settings and any mismatch
-                                       between the two, retrieval params,
-                                       labels file + sha256, start timestamp,
-                                       status, questions completed and the
-                                       run's own summary
+  line 1    {"type": "run", ...}       config, index, the retrievers used,
+                                       what the stores contain (detected from
+                                       them, not from settings), the query
+                                       settings and any mismatch between the
+                                       two, retrieval params, labels file +
+                                       sha256, start timestamp, status,
+                                       questions completed, the questions that
+                                       skipped rerank and why (and skips a
+                                       resume later fixed), and the run's own
+                                       summary
   line 2..  {"type": "question", ...}  id, question, config, the gold sources
                                        used, and the ranked candidates at each
                                        stage: "fused" (RRF), "rerank", "mmr"
@@ -21,7 +24,11 @@ Each run writes a JSONL file next to its JSON results:
 Each candidate keeps chunk_id, work (canonical title), source file, text_name,
 page and the stage score (rrf_score for fused; rerank_score for rerank, and
 for mmr, whose relevance term is the rerank score). Fused candidates also
-record which retrievers found them.
+record which retrievers found them. A question that skipped rerank records why
+under ``rerank_skip``.
+
+Headers written before 2026-12-10 had no ``retrievers`` field; it was added
+to the committed ones from their fused candidates (``retrievers_backfilled``).
 
 The file is written as the run goes: the header first (status RUNNING), then
 one question line appended as each question finishes. When the run ends, or
@@ -50,6 +57,30 @@ from src.evaluation.aggregate import aggregate
 
 STAGE_SCORE_KEYS = {"fused": "rrf_score", "rerank": "rerank_score", "mmr": "rerank_score"}
 RETRIEVAL_PARAMS = ("semantic_retrieve_n", "bm25_retrieve_n", "rrf_k", "rerank_first_pass_n", "top_k_final")
+RETRIEVERS = ("semantic", "bm25")
+# The tag each retriever puts on its results (semantic.py, keyword.py) -> its header name.
+RETRIEVER_TAGS = {"semantic": "semantic", "keyword": "bm25"}
+
+
+def normalize_retrievers(retrievers) -> list[str]:
+    """The retrievers as a header records them: known names only, in RETRIEVERS order."""
+    chosen = set(retrievers or ())
+    unknown = chosen - set(RETRIEVERS)
+    if unknown or not chosen:
+        raise ValueError(f"retrievers must be a non-empty subset of {list(RETRIEVERS)}, got {sorted(retrievers or ())}")
+    return [r for r in RETRIEVERS if r in chosen]
+
+
+def observed_retrievers(question_traces: list[dict[str, Any]]) -> list[str]:
+    """The retrievers that returned anything in these traces, from the fused candidates' tags."""
+    seen = {RETRIEVER_TAGS.get(tag, tag) for t in question_traces
+            for c in (t.get("stages") or {}).get("fused", []) for tag in (c.get("retrievers") or [])}
+    return [r for r in RETRIEVERS if r in seen] + sorted(seen - set(RETRIEVERS))
+
+
+def header_retrievers(meta: dict[str, Any]) -> list[str]:
+    """The retrievers a run used; a header from before the field existed means both."""
+    return list(meta.get("retrievers") or RETRIEVERS)
 
 
 def labels_sha256(path: str | Path) -> str:
@@ -85,6 +116,7 @@ def question_trace(item: dict[str, Any], config_name: str, retrieved: dict[str, 
         "scored_stage": retrieved.get("scored_stage"),
         "scored_n": len(retrieved.get("scored") or []),
         "rerank_skipped": retrieved.get("rerank_skipped", False),
+        **({"rerank_skip": retrieved["rerank_skip"]} if retrieved.get("rerank_skip") else {}),
         "hyde_passage": retrieved.get("hyde_passage"),
         "stages": {name: [candidate(c, name) for c in chunks] for name, chunks in stages.items()},
     }
@@ -98,9 +130,16 @@ def retrieval_params() -> dict[str, Any]:
 def run_metadata(config: dict[str, Any], dataset_path: str | Path, n_questions: int,
                  status: str, summary: dict[str, Any], timestamp: str | None = None,
                  completed: int | None = None, resumed_at: list[str] | None = None,
-                 stores: dict[str, Any] | None = None) -> dict[str, Any]:
+                 stores: dict[str, Any] | None = None, retrievers: list[str] | None = None,
+                 rerank_skipped: list[dict[str, Any]] | None = None,
+                 rerank_skips_resolved: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """The run header. ``timestamp`` is when the run started (default: now);
     ``completed`` counts the questions finished so far (default: all).
+
+    ``retrievers`` are the legs fused (default both). ``rerank_skipped``
+    lists each question scored on the unranked list, with the reason, the
+    requests sent and the error; ``rerank_skips_resolved`` lists earlier
+    skips a resume re-ran successfully, with when.
 
     How the corpus was built is recorded under ``stores``, as detected from
     the stores themselves (store_contents.describe_stores), never from
@@ -112,6 +151,7 @@ def run_metadata(config: dict[str, Any], dataset_path: str | Path, n_questions: 
         "type": "run",
         "timestamp": timestamp or datetime.now().isoformat(timespec="seconds"),
         "config": config,
+        "retrievers": normalize_retrievers(retrievers or RETRIEVERS),
         "index": settings.pinecone_index_name,
         "query_settings": query,
         "retrieval_params": retrieval_params(),
@@ -120,8 +160,11 @@ def run_metadata(config: dict[str, Any], dataset_path: str | Path, n_questions: 
         "n_questions": n_questions,
         "completed": n_questions if completed is None else completed,
         "status": status,
+        "rerank_skipped_questions": list(rerank_skipped or []),
         "summary": summary,
     }
+    if rerank_skips_resolved:
+        meta["rerank_skips_resolved"] = list(rerank_skips_resolved)
     if stores is not None:
         meta["stores"] = stores
         meta["store_query_mismatches"] = store_contents.query_mismatches(stores, query)
@@ -170,6 +213,33 @@ def read_trace(path: str | Path, allow_truncated: bool = False) -> tuple[dict[st
     if not lines or lines[0].get("type") != "run":
         raise ValueError(f"{path} is not a retrieval trace (missing run header).")
     return lines[0], [line for line in lines[1:] if line.get("type") == "question"]
+
+
+def rewrite_header(path: str | Path, fields: dict[str, Any], after: str | None = None) -> dict[str, Any]:
+    """Add or replace fields in a trace's run header; every other line is kept byte for byte.
+
+    New keys go right after the key ``after`` when given (else at the end).
+    Atomic, like write_trace. Returns the new header.
+    """
+    path = Path(path)
+    with open(path, encoding="utf-8") as f:
+        first, rest = f.readline(), f.read()
+    meta = json.loads(first)
+    if meta.get("type") != "run":
+        raise ValueError(f"{path} is not a retrieval trace (missing run header).")
+    new: dict[str, Any] = {}
+    for key, value in meta.items():
+        new[key] = fields.get(key, value)
+        if key == after:
+            new.update({k: v for k, v in fields.items() if k not in meta})
+    new.update({k: v for k, v in fields.items() if k not in new})
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(json.dumps(new, ensure_ascii=False) + "\n" + rest)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+    return new
 
 
 def read_trace_header(path: str | Path) -> dict[str, Any]:

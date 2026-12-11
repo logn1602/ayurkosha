@@ -40,6 +40,8 @@ def fake(monkeypatch):
     monkeypatch.setattr(settings, "rerank_max_retries", 3)
     monkeypatch.setattr(settings, "rerank_backoff_base", 6.0)
     monkeypatch.setattr(settings, "cohere_rerank_calls_per_min", 0)
+    monkeypatch.setattr(cr, "_call_cap", None)
+    monkeypatch.setattr(cr, "_calls_sent", 0)
 
     def install(errors=()):
         client = _FakeClient(errors)
@@ -181,3 +183,53 @@ def test_per_minute_limit_is_not_treated_as_quota():
     from src.ingestion.embedder import _is_quota_exhausted
     assert not _is_quota_exhausted(_rate_limit())
     assert _is_quota_exhausted(_monthly_quota())
+
+
+# ── skip reasons and the call cap ─────────────────────────────────────
+
+def test_skip_says_rate_limited_after_retries(fake):
+    fake([_rate_limit()] * 10)
+    _, skip = cr.rerank_with_retry("q", CANDIDATES, top_n=2)
+    assert isinstance(skip, cr.RerankSkip) and skip
+    assert (skip.reason, skip.attempts) == ("rate limited", 4)
+    assert "429" in skip.error
+
+
+def test_skip_says_api_error_for_a_bad_request(fake):
+    fake([ValueError("bad request")])
+    _, skip = cr.rerank_with_retry("q", CANDIDATES, top_n=2)
+    assert skip.as_dict() == {"reason": "API error", "attempts": 1, "error": "ValueError: bad request"}
+
+
+def test_skip_says_timeout_when_every_attempt_timed_out(fake):
+    import httpx
+    fake([httpx.ReadTimeout("The read operation timed out")] * 10)
+    _, skip = cr.rerank_with_retry("q", CANDIDATES, top_n=2)
+    assert (skip.reason, skip.attempts) == ("timeout", 4)
+
+
+def test_cap_stops_before_calling_cohere(fake):
+    client = fake()
+    cr.set_call_cap(1)
+    _, first = cr.rerank_with_retry("q1", CANDIDATES, top_n=2)
+    out, second = cr.rerank_with_retry("q2", CANDIDATES, top_n=2)
+    assert first is False and client.calls == 1 == cr.calls_sent()
+    assert (second.reason, second.attempts) == ("cap hit", 0)
+    assert [r["chunk_id"] for r in out] == ["c0", "c1"]          # unranked fallback
+
+
+def test_cap_counts_retries(fake):
+    client = fake([_rate_limit()] * 5)
+    cr.set_call_cap(2)
+    _, skip = cr.rerank_with_retry("q", CANDIDATES, top_n=2)
+    assert client.calls == 2
+    assert (skip.reason, skip.attempts) == ("cap hit", 2)
+
+
+def test_success_after_a_retry_is_logged(fake, caplog):
+    fake([_rate_limit()])
+    with caplog.at_level("INFO", logger=cr.logger.name):
+        _, skip = cr.rerank_with_retry("q", CANDIDATES, top_n=2)
+    assert skip is False
+    assert "rate-limited (attempt 1/4)" in caplog.text
+    assert "succeeded on attempt 2/4" in caplog.text

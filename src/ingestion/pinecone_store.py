@@ -49,7 +49,7 @@ def _with_retry(fn, *args, what: str = "pinecone call", retry_if=None, **kwargs)
     last_exc: Exception | None = None
     for attempt in range(NET_RETRIES):
         try:
-            return fn(*args, **kwargs)
+            out = fn(*args, **kwargs)
         except Exception as exc:  # noqa: BLE001: urllib3/pinecone raise varied types
             if retry_if is not None and not retry_if(exc):
                 raise
@@ -60,6 +60,10 @@ def _with_retry(fn, *args, what: str = "pinecone call", retry_if=None, **kwargs)
             logger.warning("%s failed (attempt %d/%d): %s; retrying in %.0fs",
                            what, attempt + 1, NET_RETRIES, exc, wait)
             time.sleep(wait)
+            continue
+        if attempt:
+            logger.info("%s succeeded on attempt %d/%d.", what, attempt + 1, NET_RETRIES)
+        return out
     raise RuntimeError(f"{what} failed after {NET_RETRIES} attempts: {last_exc}") from last_exc
 
 
