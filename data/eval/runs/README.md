@@ -33,3 +33,14 @@ refused to build either client). The same runner with both legs reproduced
 `recheck_20261210_194919`'s rrf run exactly (30 of 30 fused lists). Its `per_question.md` also
 has that recheck's rrf and rerank columns. The held-out set has the same two runs; results and
 what they show are in `../heldout/runs/README.md`.
+
+## Semantic + rerank baseline
+
+`semantic_rerank_20261210_212743` is one rerank run with BM25 left out and semantic search
+taken to its top 100, so the reranker gets a pool the size of the hybrid's 50 + 50 (30
+reranks; queries cached). Its first pass left eval_030 unranked after the per-run cap of 30
+attempts was used up, and it was resumed in place for eval_030 only (1 more rerank, which
+succeeded); the other 29 questions are unchanged. Its `per_question.md` also has the
+single-retriever runs and `recheck_20261210_194919`'s rrf and rerank. The rule fixed before
+the run, the held-out run and the outcome (main set passes, held-out does not confirm, BM25
+stays) are in `../heldout/runs/README.md`.
