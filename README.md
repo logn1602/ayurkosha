@@ -55,7 +55,8 @@ Work level counts any chunk from a gold work. Passage level counts only a chunk 
 | BM25 only | 0.380 | 0.633 | 0.306 | 0.272 | 0.600 | 0.264 |
 | Semantic only | **0.775** | 0.867 | 0.480 | 0.762 | 0.850 | 0.518 |
 | Hybrid (RRF) | 0.647 | 0.900 | 0.503 | 0.662 | 0.850 | 0.527 |
-| Hybrid + rerank (current) | 0.729 | **0.967** | **0.551** | **0.796** | **0.950** | **0.642** |
+| Semantic + rerank (top 100) | 0.748 | **0.967** | **0.569** | 0.725 | **0.950** | **0.654** |
+| Hybrid + rerank (current) | 0.729 | **0.967** | 0.551 | **0.796** | **0.950** | 0.642 |
 | Hybrid (RRF), old setup | 0.343 | 0.700 | 0.333 | 0.362 | 0.600 | 0.216 |
 | Hybrid + rerank, old setup | 0.555 | 0.767 | 0.370 | 0.646 | 0.800 | 0.418 |
 
@@ -69,8 +70,15 @@ headers, header items in BM25).
   questions that semantic search alone answers at rank 1, mostly to rank 2 or 3. Hit@6 stays about the same.
 - **The reranker earns its place on Hit@6.** It scores the whole fused list (50 chunks from each leg), and
   brings seven questions into the top 6 that semantic search alone misses, while losing two (the weak spots
-  below). For five of the seven the gold chunk came from deeper in the semantic list; only eval_001 and
-  eval_101 needed BM25. Reranking the semantic list alone has not been run.
+  below).
+- **Reranking semantic search alone** (its top 100, the same pool size as the hybrid's 50 + 50) passes on
+  the main set (MRR@6 0.748 vs 0.729, Hit@6 equal at 0.967) but is lower on the held-out set (MRR@6 0.725
+  vs 0.796). The rule, fixed before the run: drop BM25 only if the main set passes and the held-out set
+  confirms it. Held-out did not confirm it, so the pipeline is unchanged.
+- **BM25 stays.** Semantic search does most of the work, and BM25 stays because it catches exact-term
+  questions like eval_101 ("What are the Ayurvedic properties of liquorice root (Mulethi)?"). Its monograph
+  is not in semantic search's top 100 at all. BM25 finds it at rank 16, because the monograph lists the
+  herb's names "liquorice root" and "mulethi", and the hybrid pipeline then answers it at rank 1.
 - **The corpus work is the largest gain:** with rerank, passage MRR@6 0.555 to 0.729 on the main set and
   0.646 to 0.796 held out.
 

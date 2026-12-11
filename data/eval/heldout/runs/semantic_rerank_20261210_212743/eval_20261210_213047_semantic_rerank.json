@@ -1,0 +1,413 @@
+{
+  "status": "VALID",
+  "timestamp": "2026-12-10T21:30:46",
+  "config_name": "semantic_rerank",
+  "mode": "retrieval",
+  "pipeline": "rerank",
+  "k": 6,
+  "judge": false,
+  "hyde": false,
+  "dataset_size": 20,
+  "completed": 20,
+  "summary": {
+    "n_questions": 20,
+    "rerank_skips": 0,
+    "retrieval": {
+      "recall_at_k": 0.8583,
+      "precision_at_k": 0.7417,
+      "mrr": 0.85,
+      "mrr_at_k": 0.85,
+      "hit_rate": 1.0
+    },
+    "passage": {
+      "questions": 20,
+      "hit_rate": 0.95,
+      "recall_at_k": 0.6542,
+      "mrr_at_k": 0.725
+    }
+  },
+  "results": [
+    {
+      "id": "eval_101",
+      "question": "What are the Ayurvedic properties of liquorice root (Mulethi)?",
+      "category": "pharmacopoeia",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.8333333333333334,
+        "mrr": 0.5,
+        "mrr_at_k": 0.5,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 0.0,
+        "recall_at_k": 0.0,
+        "mrr_at_k": 0.0
+      }
+    },
+    {
+      "id": "eval_102",
+      "question": "What are the Rasa, Virya and Vipaka of Amalaki, and how does it pacify all three doshas?",
+      "category": "pharmacopoeia",
+      "difficulty": "hard",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.6666666666666666,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.5714285714285714,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_103",
+      "question": "Which part of Arjuna is used as a drug and what is it indicated for?",
+      "category": "pharmacopoeia",
+      "difficulty": "easy",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.5,
+        "mrr": 0.5,
+        "mrr_at_k": 0.5,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.5
+      }
+    },
+    {
+      "id": "eval_104",
+      "question": "What are the properties of Vasa (Adhatoda vasica) and which conditions is it used for?",
+      "category": "pharmacopoeia",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.75,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_105",
+      "question": "What are the properties of Kutaja bark and what is it used to treat?",
+      "category": "pharmacopoeia",
+      "difficulty": "easy",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.3333333333333333,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.3333333333333333
+      }
+    },
+    {
+      "id": "eval_106",
+      "question": "What goes into Arjunarishta and which conditions is it prescribed for?",
+      "category": "formulation",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.16666666666666666,
+        "mrr": 0.16666666666666666,
+        "mrr_at_k": 0.16666666666666666,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.16666666666666666
+      }
+    },
+    {
+      "id": "eval_107",
+      "question": "What is the dose of Chyavanaprasha, what is it taken with, and what is it used for?",
+      "category": "formulation",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_108",
+      "question": "Which eight ingredients make up Hingvashtaka Churna, and what is it taken with?",
+      "category": "formulation",
+      "difficulty": "easy",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.6666666666666666,
+        "mrr": 0.5,
+        "mrr_at_k": 0.5,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.5
+      }
+    },
+    {
+      "id": "eval_109",
+      "question": "Which conditions is Mahanarayana Taila indicated for, and how is it administered?",
+      "category": "formulation",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.6666666666666666,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_110",
+      "question": "Which Formulary tablet is made mainly from Sarpagandha root, and what is it used for?",
+      "category": "formulation",
+      "difficulty": "hard",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.3333333333333333,
+        "mrr": 0.3333333333333333,
+        "mrr_at_k": 0.3333333333333333,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.3333333333333333
+      }
+    },
+    {
+      "id": "eval_111",
+      "question": "What are the five types of Svasa (dyspnoea) and which of them are curable?",
+      "category": "clinical",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.5,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.42857142857142855,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_112",
+      "question": "What are the five types of Bhagandara (fistula-in-ano) described in the Sushruta Samhita?",
+      "category": "clinical",
+      "difficulty": "easy",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.3333333333333333,
+        "mrr_at_k": 0.5
+      }
+    },
+    {
+      "id": "eval_113",
+      "question": "How is Apasmara (epilepsy) treated in Ayurveda?",
+      "category": "clinical",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 0.8333333333333334,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_114",
+      "question": "What are the types of Hridroga (heart disease) and how is each treated?",
+      "category": "clinical",
+      "difficulty": "hard",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 0.5,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.8571428571428571,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_115",
+      "question": "How is Ashmari (urinary calculus) treated in Ayurveda?",
+      "category": "clinical",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 0.6666666666666666,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.2222222222222222,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_116",
+      "question": "What is Svedana (sudation therapy) and what are its main types?",
+      "category": "classical",
+      "difficulty": "easy",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.5357142857142857,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_117",
+      "question": "According to Sushruta, for which patients is leech therapy the preferred way to let blood, and how are the leeches applied?",
+      "category": "classical",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.8333333333333334,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.5,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_118",
+      "question": "Why is Agnikarma (thermal cautery) considered superior to Kshara (caustic alkali), and on which tissues can it be applied?",
+      "category": "classical",
+      "difficulty": "hard",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 0.5,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.3333333333333333,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_119",
+      "question": "What kinds of medicated smoking (Dhumapana) are described, and who should not undergo it?",
+      "category": "classical",
+      "difficulty": "medium",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.34375,
+        "mrr_at_k": 1.0
+      }
+    },
+    {
+      "id": "eval_120",
+      "question": "In the seasonal regimen, in which season should the doshas that built up during each earlier season be subdued or pacified?",
+      "category": "classical",
+      "difficulty": "hard",
+      "rerank_skipped": false,
+      "retrieval": {
+        "recall_at_k": 1.0,
+        "precision_at_k": 1.0,
+        "mrr": 1.0,
+        "mrr_at_k": 1.0,
+        "hit": 1.0
+      },
+      "passage": {
+        "hit": 1.0,
+        "recall_at_k": 0.20833333333333334,
+        "mrr_at_k": 0.16666666666666666
+      }
+    }
+  ],
+  "trace_file": "data/eval/heldout/runs/semantic_rerank_20261210_212743/eval_20261210_213047_semantic_rerank.jsonl",
+  "saved_to": "data/eval/heldout/runs/semantic_rerank_20261210_212743/eval_20261210_213047_semantic_rerank.json"
+}
