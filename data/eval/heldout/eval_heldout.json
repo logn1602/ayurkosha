@@ -685,7 +685,33 @@
     ],
     "gold_passages": [
       "ashtanga_hridaya_vidyanath_illustrated_pdf_299_P0",
-      "sushruta_samhita_vol_2_pdf_613_P0"
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_300_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_300_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_301_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_301_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_302_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_302_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_303_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_303_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_304_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_304_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_305_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_305_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_306_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_306_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_307_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_307_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_308_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_308_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_309_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_309_P1",
+      "sushruta_samhita_vol_2_pdf_613_P0",
+      "sushruta_samhita_vol_2_pdf_614_P0",
+      "sushruta_samhita_vol_2_pdf_615_P0",
+      "sushruta_samhita_vol_2_pdf_616_P0",
+      "sushruta_samhita_vol_2_pdf_617_P0",
+      "sushruta_samhita_vol_2_pdf_618_P0",
+      "sushruta_samhita_vol_2_pdf_619_P0"
     ],
     "category": "classical",
     "difficulty": "easy",
@@ -699,7 +725,21 @@
         "sushruta_samhita_vol_2_pdf_613_P0"
       ],
       "reviewed_by": "logn1602"
-    }
+    },
+    "gold_chapters": [
+      {
+        "source": "ashtanga_hridaya_vidyanath_illustrated.pdf",
+        "chapter": "Sutrasthana, Sweda-Vidhi Adhyaya (17)",
+        "first_page": 299,
+        "last_page": 309
+      },
+      {
+        "source": "sushruta_samhita_vol_2.pdf",
+        "chapter": "Chikitsasthana, Chapter 32",
+        "first_page": 613,
+        "last_page": 619
+      }
+    ]
   },
   {
     "id": "eval_117",
@@ -710,7 +750,13 @@
     ],
     "gold_passages": [
       "sushruta_samhita_vol_1_pdf_187_P0",
-      "sushruta_samhita_vol_1_pdf_192_P0"
+      "sushruta_samhita_vol_1_pdf_188_P0",
+      "sushruta_samhita_vol_1_pdf_189_P0",
+      "sushruta_samhita_vol_1_pdf_190_P0",
+      "sushruta_samhita_vol_1_pdf_191_P0",
+      "sushruta_samhita_vol_1_pdf_192_P0",
+      "sushruta_samhita_vol_1_pdf_193_P0",
+      "sushruta_samhita_vol_1_pdf_194_P0"
     ],
     "category": "classical",
     "difficulty": "medium",
@@ -724,7 +770,15 @@
         "sushruta_samhita_vol_1_pdf_192_P0"
       ],
       "reviewed_by": "logn1602"
-    }
+    },
+    "gold_chapters": [
+      {
+        "source": "sushruta_samhita_vol_1.pdf",
+        "chapter": "Sutrasthana, Chapter 13",
+        "first_page": 187,
+        "last_page": 194
+      }
+    ]
   },
   {
     "id": "eval_118",
@@ -735,9 +789,36 @@
       "sushruta"
     ],
     "gold_passages": [
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_445_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_446_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_446_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_447_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_447_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_448_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_448_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_449_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_449_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_450_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_450_P1",
       "ashtanga_hridaya_vidyanath_illustrated_pdf_451_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_451_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_452_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_452_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_453_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_454_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_454_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_455_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_455_P1",
       "sushruta_samhita_vol_1_pdf_177_P0",
-      "sushruta_samhita_vol_1_pdf_178_P0"
+      "sushruta_samhita_vol_1_pdf_178_P0",
+      "sushruta_samhita_vol_1_pdf_179_P0",
+      "sushruta_samhita_vol_1_pdf_180_P0",
+      "sushruta_samhita_vol_1_pdf_181_P0",
+      "sushruta_samhita_vol_1_pdf_182_P0",
+      "sushruta_samhita_vol_1_pdf_183_P0",
+      "sushruta_samhita_vol_1_pdf_184_P0",
+      "sushruta_samhita_vol_1_pdf_185_P0",
+      "sushruta_samhita_vol_1_pdf_186_P0"
     ],
     "category": "classical",
     "difficulty": "hard",
@@ -752,7 +833,21 @@
         "sushruta_samhita_vol_1_pdf_178_P0"
       ],
       "reviewed_by": "logn1602"
-    }
+    },
+    "gold_chapters": [
+      {
+        "source": "ashtanga_hridaya_vidyanath_illustrated.pdf",
+        "chapter": "Sutrasthana, Ksara-Agnikarma-Vidhi Adhyaya (30)",
+        "first_page": 445,
+        "last_page": 455
+      },
+      {
+        "source": "sushruta_samhita_vol_1.pdf",
+        "chapter": "Sutrasthana, Chapter 12",
+        "first_page": 177,
+        "last_page": 186
+      }
+    ]
   },
   {
     "id": "eval_119",
@@ -765,8 +860,44 @@
     "gold_passages": [
       "ashtanga_hridaya_vidyanath_illustrated_pdf_354_P0",
       "ashtanga_hridaya_vidyanath_illustrated_pdf_355_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_355_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_356_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_356_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_357_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_357_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_358_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_358_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_359_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_359_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_360_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_361_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_361_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_362_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_362_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_363_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_363_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_364_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_364_P1",
       "sushruta_samhita_vol_2_pdf_708_P0",
-      "sushruta_samhita_vol_2_pdf_711_P0"
+      "sushruta_samhita_vol_2_pdf_709_P0",
+      "sushruta_samhita_vol_2_pdf_709_P1",
+      "sushruta_samhita_vol_2_pdf_710_P0",
+      "sushruta_samhita_vol_2_pdf_711_P0",
+      "sushruta_samhita_vol_2_pdf_712_P0",
+      "sushruta_samhita_vol_2_pdf_713_P0",
+      "sushruta_samhita_vol_2_pdf_714_P0",
+      "sushruta_samhita_vol_2_pdf_715_P0",
+      "sushruta_samhita_vol_2_pdf_716_P0",
+      "sushruta_samhita_vol_2_pdf_717_P0",
+      "sushruta_samhita_vol_2_pdf_718_P0",
+      "sushruta_samhita_vol_2_pdf_719_P0",
+      "sushruta_samhita_vol_2_pdf_720_P0",
+      "sushruta_samhita_vol_2_pdf_721_P0",
+      "sushruta_samhita_vol_2_pdf_722_P0",
+      "sushruta_samhita_vol_2_pdf_723_P0",
+      "sushruta_samhita_vol_2_pdf_724_P0",
+      "sushruta_samhita_vol_2_pdf_725_P0",
+      "sushruta_samhita_vol_2_pdf_726_P0"
     ],
     "category": "classical",
     "difficulty": "medium",
@@ -782,7 +913,21 @@
         "sushruta_samhita_vol_2_pdf_711_P0"
       ],
       "reviewed_by": "logn1602"
-    }
+    },
+    "gold_chapters": [
+      {
+        "source": "ashtanga_hridaya_vidyanath_illustrated.pdf",
+        "chapter": "Sutrasthana, Dhumapana-Vidhi Adhyaya (21)",
+        "first_page": 354,
+        "last_page": 364
+      },
+      {
+        "source": "sushruta_samhita_vol_2.pdf",
+        "chapter": "Chikitsasthana, Chapter 40",
+        "first_page": 708,
+        "last_page": 726
+      }
+    ]
   },
   {
     "id": "eval_120",
@@ -793,9 +938,29 @@
       "sushruta"
     ],
     "gold_passages": [
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_88_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_89_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_89_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_90_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_90_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_91_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_92_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_92_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_93_P0",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_93_P1",
+      "ashtanga_hridaya_vidyanath_illustrated_pdf_94_P0",
       "ashtanga_hridaya_vidyanath_illustrated_pdf_94_P1",
       "ashtanga_hridaya_vidyanath_illustrated_pdf_95_P0",
+      "sushruta_samhita_vol_1_pdf_134_P0",
+      "sushruta_samhita_vol_1_pdf_135_P0",
+      "sushruta_samhita_vol_1_pdf_136_P0",
+      "sushruta_samhita_vol_1_pdf_137_P0",
+      "sushruta_samhita_vol_1_pdf_138_P0",
       "sushruta_samhita_vol_1_pdf_139_P0",
+      "sushruta_samhita_vol_1_pdf_140_P0",
+      "sushruta_samhita_vol_1_pdf_141_P0",
+      "sushruta_samhita_vol_1_pdf_142_P0",
+      "sushruta_samhita_vol_1_pdf_143_P0",
       "sushruta_samhita_vol_1_pdf_144_P0"
     ],
     "category": "classical",
@@ -812,6 +977,20 @@
         "sushruta_samhita_vol_1_pdf_144_P0"
       ],
       "reviewed_by": "logn1602"
-    }
+    },
+    "gold_chapters": [
+      {
+        "source": "ashtanga_hridaya_vidyanath_illustrated.pdf",
+        "chapter": "Sutrasthana, Roganutpadaniya Adhyaya (4)",
+        "first_page": 88,
+        "last_page": 95
+      },
+      {
+        "source": "sushruta_samhita_vol_1.pdf",
+        "chapter": "Sutrasthana, Chapter 6",
+        "first_page": 134,
+        "last_page": 144
+      }
+    ]
   }
 ]
