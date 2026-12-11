@@ -10,7 +10,7 @@ import pytest
 from config.settings import settings
 from src.ingestion.chunkers import chunk_record
 from src.ingestion.context_headers import (afi_monograph_spans, afi_uses_lists, annotate_context,
-                                            contextual_text, header_at)
+                                            contextual_text, header_at, header_parts)
 
 API = "Ayurvedic Pharmacopoeia of India"
 AFI = "Ayurvedic Formulary of India"
@@ -129,6 +129,29 @@ def test_chunk_headers_track_position_within_page():
     assert headers[0].endswith("Kancanara Guggulu")
     assert headers[-1].endswith("Kaisora Guggulu")
     assert all("context_header" not in c for c in children)      # header lives in metadata, not text
+
+
+def test_header_parts_tell_an_item_from_a_section():
+    api, ss = annotate_context(_pages(API, ["11. Atibala (Rt.)\nATIBALĀ (Root)\nconsists of root"]))[0], \
+        annotate_context(_pages(SS, ["Chap.IX.]CHIKITSASTHANAM.361 text text"]))[0]
+    assert header_at(api["context"], 30) == f"{API} > Atibala (Rt.)"      # two parts, the second an item
+    assert header_parts(api["context"], 30) == (API, "", "Atibala (Rt.)")
+    work, section, item = header_parts(ss["context"], 30)
+    assert work == SS and section and item == ""                           # two parts, the second a section
+    assert header_parts(None, 0) == ("", "", "")
+
+
+def test_chunks_carry_their_header_item_outside_the_metadata():
+    filler = " ".join(f"part{i} (Rt.) {i} g;" for i in range(60))
+    rec = annotate_context(_pages(AFI, [f"5:1 KANCANARA GUGGULU (Sarngadharasamhita) {filler}"]))[0]
+    children = chunk_record(rec)["children"]
+    assert len(children) > 1
+    assert all(c["context_item"] == "Kancanara Guggulu" for c in children)     # no group heading: [Work] > [Item]
+    assert all("context_item" not in c["metadata"] for c in children)         # not sent to Pinecone
+    grouped = annotate_context(_pages(AFI, ["GROUP No. 5 GUGGULU 5:1 KANCANARA GUGGULU (Sarngadharasamhita) x"]))
+    assert chunk_record(grouped[0])["children"][0]["context_item"] == "Kancanara Guggulu"
+    ss = annotate_context(_pages(SS, ["Chap.IX.]CHIKITSASTHANAM.361 text text"]))
+    assert "context_item" not in chunk_record(ss[0])["children"][0]                # sections only, no items
 
 
 def test_contextual_text_prepends_header_only_when_enabled(monkeypatch):

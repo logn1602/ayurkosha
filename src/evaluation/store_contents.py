@@ -100,6 +100,8 @@ def describe_stores(index, pinecone_vectors: int | None = None, pinecone_error: 
     with_header = sum(1 for c in chunks if (c.get("metadata") or {}).get("context_header"))
     flags["contextual_chunk_headers"] = with_header > 0
     evidence["contextual_chunk_headers"] = f"{with_header} of {len(chunks)} chunks carry a context header"
+    flags["bm25_header_item"] = None        # payloads keep the header, not which part was indexed
+    evidence["bm25_header_item"] = "the stored chunks don't show whether header items were indexed"
 
     api = [c.get("text", "") for c in chunks if infer_text_name((c.get("metadata") or {}).get("source") or "") == _API]
     legacy = sum(1 for text in api if any(ch in text for ch in API_LEGACY_CHARS))
@@ -135,7 +137,8 @@ def describe_stores(index, pinecone_vectors: int | None = None, pinecone_error: 
             elif flags[flag] != build[flag]:
                 evidence[flag] += f"; the build record says {build[flag]}, the content says otherwise"
         elif flags[flag] is None:
-            evidence[flag] += "; not detectable (the store has no build record)"
+            evidence[flag] += ("; not detectable (the store's build record predates this flag)" if build
+                               else "; not detectable (the store has no build record)")
 
     matches = None
     if pinecone_vectors is not None:
@@ -192,4 +195,5 @@ def summary_line(stores: dict[str, Any]) -> str:
         return "unknown" if v is None else ("on" if v else "off")
     return (f"{stores['bm25_chunks']} BM25 chunks; excluded volumes present: {', '.join(present) or 'none'}; "
             f"headers {show(f['contextual_chunk_headers'])}, font map {show(f['apply_font_char_map'])}, "
-            f"folding {show(f['bm25_fold_diacritics'])}, glued-word split {show(f['split_glued_ocr_words'])}")
+            f"folding {show(f['bm25_fold_diacritics'])}, glued-word split {show(f['split_glued_ocr_words'])}, "
+            f"header items in BM25 {show(f.get('bm25_header_item'))}")

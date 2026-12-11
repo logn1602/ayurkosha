@@ -9,6 +9,11 @@ BM25Okapi model together with the chunk payloads needed to map a hit back to
 its text/metadata, so retrieval can run entirely from the saved index with no
 document re-processing.
 
+What is indexed for a chunk is ``keyword_text``: its matching text, led by
+the herb / formulation its context header names (when
+``settings.bm25_header_item`` is on), so a chunk that never names its herb
+still matches a query for it.
+
 Artifact: data/cache/bm25_index.pkl (pickle).
 
 Build this in: Phase 2, Step 7
@@ -33,7 +38,24 @@ DEFAULT_INDEX_PATH = PROJECT_ROOT / "data" / "cache" / "bm25_index.pkl"
 
 # Corpus settings that shape what a build contains; stamped into the index.
 BUILD_FLAGS = ("apply_font_char_map", "bm25_fold_diacritics", "split_glued_ocr_words", "contextual_chunk_headers",
-               "exclude_charaka", "exclude_ah_srikantha_murthy", "exclude_ah_sanskrit_commentaries")
+               "bm25_header_item", "exclude_charaka", "exclude_ah_srikantha_murthy",
+               "exclude_ah_sanskrit_commentaries")
+
+
+def keyword_text(chunk: dict[str, Any]) -> str:
+    """The text BM25 indexes for a child chunk.
+
+    ``bm25_text`` (OCR-repaired matching text, text_cleanup.add_bm25_text) or
+    the raw ``text``, led by the chunk's header item (``context_item``, set by
+    chunkers.chunk_record) on its own line when ``settings.bm25_header_item``
+    is on. Only the item is added: work and section names would put the same
+    words in thousands of chunks.
+    """
+    text = chunk.get("bm25_text") or chunk.get("text", "")
+    item = chunk.get("context_item")
+    if settings.bm25_header_item and item:
+        return f"{item}\n{text}"
+    return text
 
 
 def build_record() -> dict[str, Any]:
@@ -108,8 +130,7 @@ def build_bm25_index(children: list[dict[str, Any]]) -> BM25Index:
     payloads: list[dict[str, Any]] = []
     for chunk in children:
         text = chunk.get("text", "")
-        # bm25_text: OCR-repaired text for matching only (text_cleanup.add_bm25_text).
-        tokens = tokenize_ayurvedic(chunk.get("bm25_text") or text)
+        tokens = tokenize_ayurvedic(keyword_text(chunk))
         if not tokens:
             continue
         corpus_tokens.append(tokens)

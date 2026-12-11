@@ -49,8 +49,8 @@ def _new_build(monkeypatch, split=False):
                           bm25_text=("the treat ment of amavata" if split else None))
                    for i, t in enumerate(SUSHRUTA)])
     flags = dict(apply_font_char_map=True, bm25_fold_diacritics=True, split_glued_ocr_words=split,
-                 contextual_chunk_headers=True, exclude_charaka=True, exclude_ah_srikantha_murthy=True,
-                 exclude_ah_sanskrit_commentaries=True)
+                 contextual_chunk_headers=True, bm25_header_item=True, exclude_charaka=True,
+                 exclude_ah_srikantha_murthy=True, exclude_ah_sanskrit_commentaries=True)
     return _build(monkeypatch, children, **flags)
 
 
@@ -62,8 +62,8 @@ def test_an_old_build_is_recognized_whatever_the_settings_say(monkeypatch):
     stores = sc.describe_stores(index)
     assert stores["text_flags"] == {
         "apply_font_char_map": False, "bm25_fold_diacritics": False, "split_glued_ocr_words": False,
-        "contextual_chunk_headers": False, "exclude_charaka": False, "exclude_ah_srikantha_murthy": True,
-        "exclude_ah_sanskrit_commentaries": True}
+        "contextual_chunk_headers": False, "bm25_header_item": None, "exclude_charaka": False,
+        "exclude_ah_srikantha_murthy": True, "exclude_ah_sanskrit_commentaries": True}
     ev = stores["evidence"]
     assert ev["exclude_charaka"] == "in the store: charaka_samhita_pv_sharma.pdf (1 chunks)"
     assert ev["apply_font_char_map"].startswith("2 of 2 Pharmacopoeia chunks hold legacy-font characters")
@@ -106,6 +106,15 @@ def test_text_that_folding_leaves_alone_cannot_tell_folding(monkeypatch):
     assert flags["apply_font_char_map"] is None                              # no Pharmacopoeia chunks
 
 
+def test_header_items_come_from_the_build_record(monkeypatch):
+    index = _new_build(monkeypatch)
+    assert sc.describe_stores(index)["text_flags"]["bm25_header_item"] is True
+    index.build_info = {k: v for k, v in index.build_info.items() if k != "bm25_header_item"}
+    stores = sc.describe_stores(index)                       # built before the flag existed
+    assert stores["text_flags"]["bm25_header_item"] is None
+    assert "build record predates this flag" in stores["evidence"]["bm25_header_item"]
+
+
 def test_the_build_record_disagreeing_with_the_content_is_noted(monkeypatch):
     index = _old_build(monkeypatch)
     index.build_info = {**index.build_info, "contextual_chunk_headers": True}
@@ -140,7 +149,8 @@ def test_query_mismatches(monkeypatch):
 def test_summary_line(monkeypatch):
     line = sc.summary_line(sc.describe_stores(_old_build(monkeypatch)))
     assert line == ("5 BM25 chunks; excluded volumes present: charaka; headers off, font map off, "
-                    "folding off, glued-word split off")
+                    "folding off, glued-word split off, header items in BM25 off")
+    assert sc.summary_line(sc.describe_stores(_new_build(monkeypatch))).endswith("header items in BM25 on")
 
 
 def test_new_indexes_carry_a_build_record_and_old_pickles_read_as_none(monkeypatch):

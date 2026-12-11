@@ -11,7 +11,8 @@ MRR. Two phases bracket the re-ingestion (scripts/reingest.py):
            Configs: rrf, rerank, rerank_mmr, rerank_hyde.
   recheck  after a later change to the index or stores (e.g. re-embedded
            chunks), the same as "after" but rrf and rerank only, compared
-           with the latest complete "after" folder.
+           with the latest complete "recheck" folder, or "after" if there
+           is none yet.
            Configs: rrf, rerank.
 
 Clean runs are deterministic (identical across repeats), so every config runs
@@ -88,8 +89,9 @@ PHASES = {
     "after": ["rrf", "rerank", "rerank_mmr", "rerank_hyde"],
     "recheck": ["rrf", "rerank"],
 }
-# The phase each phase is compared with (its runs are shown as "<baseline>:<config>").
-BASELINE = {"after": "before", "recheck": "after"}
+# The phases each phase is compared with, first one with a complete folder wins
+# (its runs are shown as "<baseline>:<config>").
+BASELINE = {"after": ("before",), "recheck": ("recheck", "after")}
 # The flags whose effect the old index predates; all forced off in "before".
 NEW_TEXT_FLAGS = ("apply_font_char_map", "bm25_fold_diacritics", "split_glued_ocr_words",
                   "contextual_chunk_headers")
@@ -203,11 +205,23 @@ def load_phase_runs(phase_dir: Path) -> dict[str, list[tuple[dict, list[dict]]]]
     return runs
 
 
-def latest_phase_dir(phase: str, complete: bool = False) -> Path | None:
-    """Newest <phase>_* folder; with ``complete``, only one whose phase finished (has comparison.json)."""
+def latest_phase_dir(phase: str, complete: bool = False, older_than: Path | None = None) -> Path | None:
+    """Newest <phase>_* folder; with ``complete``, only one whose phase finished (has comparison.json);
+    with ``older_than`` (a folder of the same phase), only one started before it."""
     dirs = sorted(p for p in RUNS_DIR.glob(f"{phase}_*")
-                  if p.is_dir() and (not complete or (p / "comparison.json").exists()))
+                  if p.is_dir() and (not complete or (p / "comparison.json").exists())
+                  and (older_than is None or p.name < older_than.name))
     return dirs[-1] if dirs else None
+
+
+def baseline_dir(phase: str, phase_dir: Path) -> tuple[str | None, Path | None]:
+    """(phase, folder) that ``phase_dir`` is compared with: the newest complete folder of the
+    first baseline phase that has one (of its own phase: only one started before it)."""
+    for candidate in BASELINE.get(phase, ()):
+        found = latest_phase_dir(candidate, complete=True, older_than=phase_dir if candidate == phase else None)
+        if found:
+            return candidate, found
+    return None, None
 
 
 def plan_tasks(configs: list[str], hyde_runs: int, dataset: list[dict],
@@ -337,9 +351,8 @@ def main():
     if mismatches:
         sys.exit("Aborting: the queries would not run the way these stores were built: " + "; ".join(mismatches))
 
-    baseline = BASELINE.get(args.phase)
-    before_dir = latest_phase_dir(baseline, complete=True) if baseline else None
     phase_dir = resume_dir or RUNS_DIR / f"{args.phase}_{datetime.now():%Y%m%d_%H%M%S}"
+    baseline, before_dir = baseline_dir(args.phase, phase_dir)
     resume_cmd = f"python scripts/run_comparison.py --phase {args.phase} --run --resume {phase_dir}"
     for round_no in range(max((len(todo) for todo in tasks.values()), default=0)):
         for name in configs:

@@ -98,10 +98,37 @@ def test_after_phase_keeps_flags(monkeypatch):
     assert all(getattr(settings, f) is True for f in rc.NEW_TEXT_FLAGS)
 
 
-def test_recheck_phase_runs_rrf_and_rerank_against_the_after_phase(monkeypatch, capsys):
-    assert rc.PHASES["recheck"] == ["rrf", "rerank"] and rc.BASELINE["recheck"] == "after"
+def test_recheck_phase_runs_rrf_and_rerank_against_the_last_recheck_or_after(monkeypatch, capsys):
+    assert rc.PHASES["recheck"] == ["rrf", "rerank"] and rc.BASELINE["recheck"] == ("recheck", "after")
     assert rc.estimate_calls(rc.PHASES["recheck"], 30, cached_queries=30)["cohere"]["total"] == 30
     monkeypatch.setattr(sys, "argv", ["run_comparison.py", "--phase", "recheck"])
     rc.main()                                              # dry run: no API calls
     out = capsys.readouterr().out
     assert "DRY RUN" in out and "Full budget" not in out
+
+
+def _phase_dirs(root, *names, complete=()):
+    for name in names:
+        (root / name).mkdir()
+        if name in complete:
+            (root / name / "comparison.json").write_text("{}")
+
+
+def test_recheck_baseline_is_the_last_complete_recheck_before_it(monkeypatch, tmp_path):
+    monkeypatch.setattr(rc, "RUNS_DIR", tmp_path)
+    _phase_dirs(tmp_path, "after_20261210_022928", "recheck_20261210_153458", "recheck_20261211_090000",
+                "recheck_20261211_100000", complete=("after_20261210_022928", "recheck_20261210_153458",
+                                                     "recheck_20261211_100000"))
+    new = tmp_path / "recheck_20261212_080000"                 # about to start
+    assert rc.baseline_dir("recheck", new) == ("recheck", tmp_path / "recheck_20261211_100000")
+    # resuming an older recheck: never itself or a later folder; incomplete folders are skipped
+    resumed = tmp_path / "recheck_20261211_100000"
+    assert rc.baseline_dir("recheck", resumed) == ("recheck", tmp_path / "recheck_20261210_153458")
+
+
+def test_first_recheck_is_compared_with_after(monkeypatch, tmp_path):
+    monkeypatch.setattr(rc, "RUNS_DIR", tmp_path)
+    _phase_dirs(tmp_path, "before_1", "after_1", "recheck_1", complete=("before_1", "after_1"))
+    assert rc.baseline_dir("recheck", tmp_path / "recheck_1") == ("after", tmp_path / "after_1")
+    assert rc.baseline_dir("after", tmp_path / "after_2") == ("before", tmp_path / "before_1")
+    assert rc.baseline_dir("before", tmp_path / "before_2") == (None, None)
