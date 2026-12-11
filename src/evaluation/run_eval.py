@@ -67,6 +67,7 @@ from src.retrieval.keyword import keyword_search
 from src.query.hyde import generate_hypothetical_document
 from src.retrieval.semantic import semantic_search
 from src.utils.anthropic_errors import raise_if_account_error
+from src.utils.redact import redact
 
 logger = logging.getLogger(__name__)
 
@@ -217,7 +218,7 @@ def evaluate_item(
             # question would spend a rerank and then fail here too.
             raise_if_account_error(exc, "generation")
             logger.warning("Generation failed for %s (%s).", item.get("id"), exc)
-            gen = {"ok": False, "error": str(exc)}
+            gen = {"ok": False, "error": redact(str(exc))}
         record["generation"] = gen
 
         if judge and gen.get("ok"):
@@ -317,7 +318,7 @@ def describe_run_stores() -> dict[str, Any]:
     try:
         vectors = pinecone_store.index_vector_count()
     except Exception as exc:  # noqa: BLE001: the count is a label, not a requirement
-        error = f"{type(exc).__name__}: {exc}"
+        error = redact(f"{type(exc).__name__}: {exc}")
         logger.warning("Couldn't read the Pinecone vector count (%s); recording it as unknown.", error)
     return store_contents.describe_stores(keyword._get_index(), pinecone_vectors=vectors, pinecone_error=error)
 
@@ -426,7 +427,7 @@ class _RunFiles:
         if self.resumed_at:
             payload["resumed_at"] = self.resumed_at
         if error is not None:
-            payload["error"] = f"{type(error).__name__}: {error}"
+            payload["error"] = redact(f"{type(error).__name__}: {error}")
         return payload
 
     def write_all(self, done: dict[int, tuple], status: str | None = None,

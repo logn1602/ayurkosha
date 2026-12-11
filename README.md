@@ -123,7 +123,7 @@ Each run header records what the stores actually hold, read from the data rather
 resume refuses to continue on stores that changed. It also records the retrievers fused and every question
 that skipped rerank, with the reason (cap hit, timeout, rate limited, API error). A log file beside each run
 keeps every warning, retry and skipped call, including retries that later succeeded, and one line per Cohere
-request. `--max-reranks N` caps the rerank requests a run may send, retries included.
+request. API keys and auth header values are redacted from the log and from any error text a run saves. `--max-reranks N` caps the rerank requests a run may send, retries included.
 
 ## Grounding & Safety
 

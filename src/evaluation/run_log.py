@@ -9,6 +9,11 @@ appends to the same file.
 The console shows the same lines it would without the log: while a run is
 being logged the ``src`` loggers are opened to INFO for the file, and a filter
 on the console handlers drops what they would not have shown before.
+
+Every line is redacted before it is written, tracebacks included, since the
+log is committed with its run: the configured Cohere, Pinecone and LLM API
+keys wherever they appear, anything shaped like one of those keys, and the
+value of any auth header or api_key field. The home folder is shortened to ~.
 """
 
 from __future__ import annotations
@@ -17,6 +22,8 @@ import logging
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
+
+from src.utils.redact import redact
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
@@ -28,6 +35,13 @@ INFO_LOGGERS = frozenset({
     "src.ingestion.embedder",
     "src.ingestion.pinecone_store",
 })
+
+
+class RedactingFormatter(logging.Formatter):
+    """Formats a record, traceback included, then redacts the whole line."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return redact(super().format(record))
 
 
 class _RunLogFilter(logging.Filter):
@@ -61,7 +75,7 @@ def capture(path: str | Path) -> Iterator[Path]:
     path.parent.mkdir(parents=True, exist_ok=True)
     handler = logging.FileHandler(path, mode="a", encoding="utf-8")
     handler.setLevel(logging.INFO)
-    handler.setFormatter(logging.Formatter(LOG_FORMAT))
+    handler.setFormatter(RedactingFormatter(LOG_FORMAT))
     handler.addFilter(_RunLogFilter())
 
     root, src = logging.getLogger(), logging.getLogger("src")

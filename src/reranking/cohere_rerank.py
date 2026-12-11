@@ -33,6 +33,7 @@ from typing import Any
 from config.settings import settings
 from src.ingestion.context_headers import contextual_text
 from src.ingestion.embedder import _is_rate_limit, raise_if_quota_exhausted
+from src.utils.redact import redact
 from src.utils.retry import is_timeout_error, is_transient_error
 
 logger = logging.getLogger(__name__)
@@ -175,7 +176,7 @@ def rerank_with_retry(
                 reason = "rate limited" if rate_limited else "timeout" if is_timeout_error(exc) else "API error"
                 logger.warning("Rerank SKIPPED: Cohere rerank failed after %d attempt(s) (%s: %s); "
                                "returning unranked top %d.", attempt + 1, reason, exc, keep)
-                return results[:keep], RerankSkip(reason, attempt + 1, f"{type(exc).__name__}: {exc}")
+                return results[:keep], RerankSkip(reason, attempt + 1, redact(f"{type(exc).__name__}: {exc}"))
             wait = settings.rerank_backoff_base * (2 ** attempt)
             logger.warning("Cohere rerank %s (attempt %d/%d); retrying in %.1fs.",
                            "rate-limited" if rate_limited else f"network error ({exc})",
