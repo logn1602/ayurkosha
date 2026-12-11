@@ -5,8 +5,10 @@ Run: python -m pytest tests/test_stores.py
 
 import pytest
 
+from config.settings import settings
 from src.ingestion.bm25_store import (
     build_bm25_index,
+    keyword_text,
     save_bm25_index,
     load_bm25_index,
 )
@@ -86,6 +88,36 @@ def test_bm25_load_missing_raises(tmp_path):
 def test_bm25_no_chunks_raises():
     with pytest.raises(ValueError):
         build_bm25_index([{"chunk_id": "x", "text": "   ", "metadata": {}}])
+
+
+def _rasa_block(**extra):
+    # A Pharmacopoeia properties block: the herb is named only in the header.
+    return {"chunk_id": "api_9_P0_C1", "parent_id": "api_9_P0", "text": "Rasa : Tikta, Kasaya. Guna : Laghu.",
+            "metadata": {"source": "api.pdf", "context_header": "API > Properties and Action > Asvagandha (Rt.)"},
+            "context_item": "Asvagandha (Rt.)", **extra}
+
+
+def test_keyword_text_leads_with_the_header_item_when_enabled(monkeypatch):
+    monkeypatch.setattr(settings, "bm25_header_item", True)
+    assert keyword_text(_rasa_block()) == "Asvagandha (Rt.)\nRasa : Tikta, Kasaya. Guna : Laghu."
+    assert keyword_text(_rasa_block(bm25_text="rasa tikta")) == "Asvagandha (Rt.)\nrasa tikta"
+    assert keyword_text({"text": "plain"}) == "plain"
+    monkeypatch.setattr(settings, "bm25_header_item", False)
+    assert keyword_text(_rasa_block()) == "Rasa : Tikta, Kasaya. Guna : Laghu."
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_bm25_finds_a_chunk_by_its_header_item(monkeypatch, on):
+    monkeypatch.setattr(settings, "bm25_header_item", on)
+    index = build_bm25_index(_sample_children() + [_rasa_block()])
+    hits = [h["chunk_id"] for h in index.search("Ashwagandha", top_n=5)]      # any spelling of the item
+    assert ("api_9_P0_C1" in hits) is on
+    if on:
+        assert hits[0] == "api_9_P0_C1"
+    payload = index.chunks[-1]
+    assert payload["text"] == "Rasa : Tikta, Kasaya. Guna : Laghu."            # display text unchanged
+    assert set(payload) == {"chunk_id", "parent_id", "text", "metadata"}
+    assert index.build_info["bm25_header_item"] is on
 
 
 # ── Parent store ──────────────────────────────────────────────────────

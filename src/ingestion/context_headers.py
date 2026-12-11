@@ -10,7 +10,9 @@ A 450-char child often lacks the very words that identify it: a Pharmacopoeia
 monograph's first page. The header is prepended to the text used for
 **embedding and reranking** (``contextual_text``). The raw ``text`` is kept
 as-is for display and citations, and the header is stored separately in
-``metadata["context_header"]``.
+``metadata["context_header"]``. The item alone (the herb or formulation
+name) is also indexed by BM25 with the chunk (``bm25_store.keyword_text``),
+so a keyword query for "Ashwagandha" finds the monograph's Rasa block.
 
 Structure is read per work from the markers its pages actually carry:
   - Pharmacopoeia: "10. Asvagandha (Rt.)" opens a monograph; section headings
@@ -629,10 +631,10 @@ def _apply_section(parts: dict[str, Any], label) -> str:
     return label
 
 
-def header_at(context: dict[str, Any] | None, offset: int) -> str:
-    """The "[Work] > [Section] > [Item]" header in effect at ``offset`` of a page."""
+def header_parts(context: dict[str, Any] | None, offset: int) -> tuple[str, str, str]:
+    """(work, section, item) in effect at ``offset`` of a page; "" for any part not set."""
     if not context:
-        return ""
+        return "", "", ""
     section, parts, item = context["section_in"], dict(context["parts_in"]), context["item_in"]
     for off, label in context["sections"]:
         if off > offset:
@@ -642,7 +644,16 @@ def header_at(context: dict[str, Any] | None, offset: int) -> str:
         if off > offset:
             break
         item = label
-    return " > ".join(p for p in (context["work"], section, item) if p)
+    return context["work"] or "", section or "", item or ""
+
+
+def header_at(context: dict[str, Any] | None, offset: int) -> str:
+    """The "[Work] > [Section] > [Item]" header in effect at ``offset`` of a page.
+
+    Empty parts are left out, so "[Work] > [Item]" (no section yet) has two
+    parts, like "[Work] > [Section]": use ``header_parts`` to tell them apart.
+    """
+    return " > ".join(p for p in header_parts(context, offset) if p)
 
 
 def contextual_text(chunk: dict[str, Any]) -> str:

@@ -81,6 +81,14 @@ def test_diff_finds_header_changes_and_sets_aside_tokenless_chunks():
     assert diff["added"] == diff["removed"] == diff["text_changed"] == diff["metadata_only"] == []
 
 
+def test_a_tokenless_chunk_with_a_header_item_is_indexed(monkeypatch):
+    from config.settings import settings
+    monkeypatch.setattr(settings, "bm25_header_item", True)
+    quote = {**copy.deepcopy(LONE_QUOTE), "context_item": "Kaisora Guggulu"}   # BM25 indexes the item
+    diff = reembed.diff_corpus(copy.deepcopy(OLD) + [quote], OLD + [quote])
+    assert diff["unindexed"] == [] and diff["added"] == []
+
+
 def test_diff_reports_chunking_changes():
     children = copy.deepcopy(OLD[:2]) + [_chunk("ah_4_P0_C0", "A new chunk of text.", AH)]
     children[0]["text"] = "Different text."

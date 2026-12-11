@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     # embedding and reranking (src/ingestion/context_headers.py). Raw text is
     # kept for display/citations. Needs a full re-embed to take effect.
     contextual_chunk_headers: bool = True
+    # Index each chunk's header item (herb / formulation name) with its text in
+    # BM25 (src/ingestion/bm25_store.py keyword_text). Embeddings are unchanged;
+    # takes effect on the next BM25 build (scripts/rebuild_bm25.py).
+    bm25_header_item: bool = True
     # Skip Charaka Samhita at ingestion: the scan's text layer is unusable
     # (English translation OCR'd as Devanagari). Re-enable after re-OCR.
     exclude_charaka: bool = True

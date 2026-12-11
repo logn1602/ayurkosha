@@ -81,7 +81,7 @@ def diff_corpus(children: list[dict[str, Any]], live_chunks: list[dict[str, Any]
     live = {c["chunk_id"]: c for c in live_chunks}
     new_ids = {c["chunk_id"] for c in children}
     unindexed = [c for c in children if c["chunk_id"] not in live
-                 and not tokenize_ayurvedic(c.get("bm25_text") or c.get("text", ""))]
+                 and not tokenize_ayurvedic(bm25_store.keyword_text(c))]
     added = sorted(new_ids - set(live) - {c["chunk_id"] for c in unindexed})
     removed = sorted(set(live) - new_ids)
     text_changed, changed, metadata_only = [], [], []

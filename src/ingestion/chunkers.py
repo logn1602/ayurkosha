@@ -36,7 +36,7 @@ import logging
 import re
 from typing import Any
 
-from src.ingestion.context_headers import header_at
+from src.ingestion.context_headers import header_parts
 
 logger = logging.getLogger(__name__)
 
@@ -208,17 +208,24 @@ def chunk_record(record: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
         for ci, child_text in enumerate(child_texts):
             child_id = f"{parent_id}_C{ci}"
             child_meta = _child_metadata(base_meta, parent_id, child_id)
+            item = ""
             if locate:
                 # Midpoint: a chunk that opens with a new heading belongs to it.
-                header = header_at(context, locate.midpoint(child_text))
+                parts = header_parts(context, locate.midpoint(child_text))
+                header = " > ".join(p for p in parts if p)
                 if header:
                     child_meta["context_header"] = header
-            children.append({
+                item = parts[2]
+            child = {
                 "chunk_id": child_id,
                 "parent_id": parent_id,
                 "text": child_text,
                 "metadata": child_meta,
-            })
+            }
+            if item:
+                # Herb / formulation name, for BM25 only (bm25_store.keyword_text); not stored.
+                child["context_item"] = item
+            children.append(child)
 
     return {"parents": parents, "children": children}
 
