@@ -145,6 +145,8 @@ def _embed_with_retry(texts: list[str], input_type: str) -> list[list[float]]:
             embeddings = getattr(resp.embeddings, "float", None)
             if embeddings is None:
                 embeddings = resp.embeddings
+            if attempt:
+                logger.info("Cohere embed succeeded on attempt %d/%d.", attempt + 1, MAX_RETRIES)
             return [list(vec) for vec in embeddings]
         except Exception as exc:  # noqa: BLE001 — Cohere raises varied error types
             last_exc = exc
@@ -220,6 +222,8 @@ def _embed_uncached(texts: list[str], input_type: str) -> list[list[float]]:
         if input_type == "search_document":
             logger.info("Embedding documents: batch %d/%d (%d texts).",
                         bi, total_batches, len(batch))
+        else:
+            logger.info("Cohere embed (%s): %d text(s).", input_type, len(batch))
         vectors.extend(_embed_with_retry(batch, input_type))
     return vectors
 

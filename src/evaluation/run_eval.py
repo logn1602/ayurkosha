@@ -31,6 +31,14 @@ Results and trace are saved after every question, and a run that stops on an
 error (quota, network) is saved with status INCOMPLETE. ``resume`` continues
 it from where it stopped, so finished questions never spend calls twice.
 
+Each run also writes ``eval_<ts>_<config>.log`` beside its results
+(src/evaluation/run_log.py): every warning, retry and skipped rerank, retries
+that later succeeded, and a line per Cohere request and per question. The run
+header lists the retrievers used and every question that skipped rerank, with
+the reason (cap hit, timeout, rate limited, API error). ``retrievers`` can
+leave one leg out (e.g. semantic only), and ``max_reranks`` caps the rerank
+requests a run may send (retries count).
+
 Build this in: Phase 6
 """
 
@@ -47,11 +55,12 @@ from config.settings import settings
 from src.context.builder import build_context
 from src.context.parent_expand import expand_to_parents
 from src.context.reorder import reorder_chunks
-from src.evaluation import generation_metrics, retrieval_metrics, store_contents, traces
+from src.evaluation import generation_metrics, retrieval_metrics, run_log, store_contents, traces
 from src.evaluation.aggregate import aggregate
 from src.ingestion import embedder
 from src.ingestion.parent_store import load_parent_store
-from src.reranking.cohere_rerank import rerank_with_retry
+from src.reranking import cohere_rerank
+from src.reranking.cohere_rerank import RerankSkip, rerank_with_retry
 from src.reranking.mmr import mmr_rerank
 from src.retrieval.fusion import reciprocal_rank_fusion
 from src.retrieval.keyword import keyword_search
@@ -62,6 +71,7 @@ from src.utils.anthropic_errors import raise_if_account_error
 logger = logging.getLogger(__name__)
 
 PIPELINES = ("rrf", "rerank", "rerank_mmr")
+RETRIEVERS = traces.RETRIEVERS
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATASET = PROJECT_ROOT / "data" / "eval" / "eval_dataset.json"
@@ -85,6 +95,7 @@ def _retrieve(
     use_hyde: bool = False,
     pipeline: str = "rerank",
     need_context: bool = True,
+    retrievers=traces.RETRIEVERS,
 ) -> dict[str, Any]:
     """Run retrieval for one question; return the scored list + generation context.
 
@@ -92,19 +103,21 @@ def _retrieve(
     question as the single variant, mirroring scripts/dry_run_query.py.
     With ``use_hyde``, also searches a HyDE passage (one cheap Claude call).
     ``pipeline`` picks the ranked list returned as ``scored`` (see module
-    docstring); context is only assembled when ``need_context``.
+    docstring); context is only assembled when ``need_context``. A retriever
+    left out of ``retrievers`` isn't called; RRF over the one remaining list
+    keeps its order.
     """
     variants = [question]
     hyde_passage = generate_hypothetical_document(question) if use_hyde else None
     semantic_results = semantic_search(
         variants, hyde_passages=[hyde_passage] if hyde_passage else None
-    )
-    keyword_results = keyword_search(variants)
+    ) if "semantic" in retrievers else []
+    keyword_results = keyword_search(variants) if "bm25" in retrievers else []
     fused = reciprocal_rank_fusion([semantic_results, keyword_results])
     if pipeline == "rrf":
-        ranked, rerank_skipped = fused[:settings.rerank_first_pass_n], False
+        ranked, skip = fused[:settings.rerank_first_pass_n], False
     else:
-        ranked, rerank_skipped = rerank_with_retry(question, fused)
+        ranked, skip = rerank_with_retry(question, fused)
 
     diverse = None
     if pipeline == "rerank_mmr" or need_context:
@@ -126,11 +139,21 @@ def _retrieve(
         "scored_stage": scored_stage,
         "stages": stages,          # every ranked list, for the retrieval trace
         "hyde_passage": hyde_passage,
-        "rerank_skipped": rerank_skipped,
+        "rerank_skipped": bool(skip),
+        "rerank_skip": _skip_detail(skip),
         "context_block": context_block,
         "sources": sources,
         "final_passages": ordered,
     }
+
+
+def _skip_detail(skip) -> dict[str, Any] | None:
+    """{reason, attempts, error} for a skipped rerank; None if it ran."""
+    if not skip:
+        return None
+    if isinstance(skip, RerankSkip):
+        return skip.as_dict()
+    return {"reason": "unknown", "attempts": None, "error": ""}
 
 
 def evaluate_item(
@@ -142,6 +165,7 @@ def evaluate_item(
     use_hyde: bool = False,
     pipeline: str = "rerank",
     config_name: str = "rerank",
+    retrievers=traces.RETRIEVERS,
 ) -> dict[str, Any]:
     """Evaluate one dataset item and return its per-question result record.
 
@@ -153,7 +177,7 @@ def evaluate_item(
     gold_answer = item.get("gold_answer", "")
 
     retrieved = _retrieve(question, k, parent_store, use_hyde=use_hyde, pipeline=pipeline,
-                          need_context=mode in ("generation", "both"))
+                          need_context=mode in ("generation", "both"), retrievers=retrievers)
     record: dict[str, Any] = {
         "id": item.get("id"),
         "question": question,
@@ -162,6 +186,10 @@ def evaluate_item(
         "rerank_skipped": retrieved["rerank_skipped"],
         "_trace": traces.question_trace(item, config_name, retrieved),
     }
+    if retrieved["rerank_skipped"]:
+        record["rerank_skip"] = retrieved.get("rerank_skip") or _skip_detail(True)
+        logger.warning("%s: rerank skipped (%s, %s request(s) sent): scored on the unranked list.",
+                       item.get("id"), record["rerank_skip"]["reason"], record["rerank_skip"]["attempts"])
 
     if mode in ("retrieval", "both"):
         record["retrieval"] = retrieval_metrics.score_retrieval(
@@ -295,7 +323,7 @@ def describe_run_stores() -> dict[str, Any]:
 
 
 def resume_mismatches(meta: dict[str, Any], config: dict[str, Any], dataset_path: str | Path,
-                      stores: dict[str, Any] | None = None) -> list[str]:
+                      stores: dict[str, Any] | None = None, retrievers=None) -> list[str]:
     """Why a saved run can't be continued with this config and setup ([] if it can).
 
     The labels, index, query settings, retrieval params and (when the header
@@ -309,6 +337,9 @@ def resume_mismatches(meta: dict[str, Any], config: dict[str, Any], dataset_path
             problems.append(f"{key} is {saved.get(key)!r} in the run but {now!r} now")
     if meta.get("labels_sha256") != traces.labels_sha256(dataset_path):
         problems.append(f"the labels file {dataset_path} changed since the run started")
+    if retrievers is not None and traces.header_retrievers(meta) != traces.normalize_retrievers(retrievers):
+        problems.append(f"retrievers are {traces.header_retrievers(meta)} in the run but "
+                        f"{traces.normalize_retrievers(retrievers)} now")
     if meta.get("index") != settings.pinecone_index_name:
         problems.append(f"index is {meta.get('index')!r} in the run but {settings.pinecone_index_name!r} now")
     # Headers written before query_settings existed kept the same keys under text_flags.
@@ -331,7 +362,8 @@ def resume_settings(path: str | Path) -> dict[str, Any]:
     meta = traces.read_trace_header(Path(path).with_suffix(".jsonl"))
     c = meta["config"]
     return {"dataset_path": meta["labels_file"], "mode": c["mode"], "judge": c["judge"], "k": c["k"],
-            "use_hyde": c["use_hyde"], "pipeline": c["pipeline"], "config_name": c["name"], "resume": path}
+            "use_hyde": c["use_hyde"], "pipeline": c["pipeline"], "config_name": c["name"], "resume": path,
+            "retrievers": traces.header_retrievers(meta)}
 
 
 def _run_status(n_done: int, n_questions: int, rerank_skips: int) -> str:
@@ -347,10 +379,28 @@ class _RunFiles:
     """
 
     def __init__(self, path: Path, config: dict[str, Any], dataset_path: str | Path,
-                 n_questions: int, started: str, resumed_at: list[str], stores: dict[str, Any] | None):
+                 n_questions: int, started: str, resumed_at: list[str], stores: dict[str, Any] | None,
+                 retrievers: list[str], earlier_skips: list[dict[str, Any]] | None = None,
+                 earlier_resolved: list[dict[str, Any]] | None = None):
         self.path, self.trace_path = path, path.with_suffix(".jsonl")
+        self.log_path = path.with_suffix(".log")
         self.config, self.dataset_path, self.n_questions = config, dataset_path, n_questions
         self.started, self.resumed_at, self.stores = started, resumed_at, stores
+        self.retrievers = retrievers
+        self.earlier_skips, self.earlier_resolved = earlier_skips or [], earlier_resolved or []
+
+    def skips(self, records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """(questions skipped now, earlier skips a resume has since fixed).
+
+        A skip from before this resume stays listed until its question is re-run.
+        """
+        by_id = {r.get("id"): r for r in records}
+        now = [{"id": r.get("id"), **(r.get("rerank_skip") or _skip_detail(True))}
+               for r in records if r.get("rerank_skipped")]
+        pending = [e for e in self.earlier_skips if e.get("id") not in by_id]
+        fixed = [dict(e, resolved_at=self.resumed_at[-1]) for e in self.earlier_skips
+                 if e.get("id") in by_id and not by_id[e["id"]].get("rerank_skipped")]
+        return now + pending, self.earlier_resolved + fixed
 
     def payload(self, done: dict[int, tuple], status: str, error: BaseException | None = None) -> dict[str, Any]:
         records = [done[i][0] for i in sorted(done)]
@@ -366,9 +416,11 @@ class _RunFiles:
             "hyde": c["use_hyde"],
             "dataset_size": self.n_questions,
             "completed": len(records),
+            "retrievers": self.retrievers,
             "summary": aggregate(records),
             "results": records,
             "trace_file": str(self.trace_path),
+            "log_file": str(self.log_path),
             "saved_to": str(self.path),
         }
         if self.resumed_at:
@@ -387,9 +439,11 @@ class _RunFiles:
         status = status or _run_status(len(records), self.n_questions,
                                        sum(1 for r in records if r.get("rerank_skipped")))
         payload = self.payload(done, status, error)
+        skipped, resolved = self.skips(records)
         meta = traces.run_metadata(self.config, self.dataset_path, self.n_questions, status, payload["summary"],
                                    timestamp=self.started, completed=len(records), resumed_at=self.resumed_at,
-                                   stores=self.stores)
+                                   stores=self.stores, retrievers=self.retrievers, rerank_skipped=skipped,
+                                   rerank_skips_resolved=resolved)
         traces.write_trace(self.trace_path, meta, [done[i][1] for i in sorted(done)])
         _save_results(payload, self.path)
         return payload
@@ -412,6 +466,8 @@ def run_eval(
     pipeline: str = "rerank",
     config_name: str | None = None,
     resume: str | Path | None = None,
+    retrievers=traces.RETRIEVERS,
+    max_reranks: int | None = None,
 ) -> dict[str, Any]:
     """Run the evaluation suite and save timestamped results + retrieval trace.
 
@@ -425,23 +481,33 @@ def run_eval(
     Both files are saved as the run goes: after each question its trace line
     is appended and the results JSON rewritten (status RUNNING). If the run
     stops on an error (e.g. Cohere quota exhausted), the files are finalized
-    with status INCOMPLETE and the error is re-raised.
+    with status INCOMPLETE and the error is re-raised. A log file beside them
+    keeps every warning, retry and skipped rerank (run_log).
+
+    ``retrievers`` picks the legs fused (default semantic and bm25; HyDE needs
+    semantic). ``max_reranks`` caps the rerank requests this call may send,
+    retries included; questions after the cap skip rerank with reason "cap hit".
 
     ``resume`` (a saved run's .json or .jsonl) continues that run in place:
     finished questions are kept, and the rest run, i.e. those never reached
     and those that didn't finish (rerank skipped, generation or judge
-    failed). The config, labels file, index, text flags and retrieval params
-    must match the saved run, or it raises ResumeMismatch (a ValueError)
-    before any API call.
+    failed). The config, retrievers, labels file, index, text flags and
+    retrieval params must match the saved run, or it raises ResumeMismatch
+    (a ValueError) before any API call.
 
-    A run where any question fell back to unranked results (rerank skipped
-    after all retries) is marked ``"status": "INVALID"``: its retrieval
-    metrics don't reflect the real pipeline.
+    A run where any question fell back to unranked results (rerank skipped)
+    is marked ``"status": "INVALID"``: its retrieval metrics don't reflect the
+    real pipeline. The header lists those questions and why.
 
     Returns the summary payload (also written to ``output_dir``).
     """
     if pipeline not in PIPELINES:
         raise ValueError(f"pipeline must be one of {PIPELINES}, got {pipeline!r}")
+    retrievers = traces.normalize_retrievers(retrievers)
+    if use_hyde and "semantic" not in retrievers:
+        raise ValueError("HyDE needs the semantic retriever: the HyDE passage is searched semantically.")
+    if max_reranks is not None and max_reranks < 0:
+        raise ValueError(f"max_reranks must be >= 0, got {max_reranks}")
     k = k or settings.top_k_final
     config_name = config_name or pipeline + ("+hyde" if use_hyde else "")
     config = {"name": config_name, "pipeline": pipeline, "use_hyde": use_hyde, "mode": mode, "k": k, "judge": judge}
@@ -452,60 +518,79 @@ def run_eval(
     done: dict[int, tuple[dict[str, Any], dict[str, Any]]] = {}
     if resume:
         state = load_checkpoint(resume)
-        problems = resume_mismatches(state["meta"], config, dataset_path, stores)
+        problems = resume_mismatches(state["meta"], config, dataset_path, stores, retrievers=retrievers)
         if problems:
             raise ResumeMismatch(f"Can't resume {state['results_path'].name}: " + "; ".join(problems))
         ids = [item.get("id") for item in dataset]
         if None in ids or len(set(ids)) != len(ids):
             raise ResumeMismatch("Resume needs a unique 'id' on every question in the dataset.")
         done = {i: state["finished"][qid] for i, qid in enumerate(ids) if qid in state["finished"]}
+        meta = state["meta"]
+        earlier_skips = meta.get("rerank_skipped_questions")
+        if earlier_skips is None:               # a header from before skips were recorded
+            earlier_skips = [{"id": r.get("id"), **_skip_detail(True)}
+                             for r in state["payload"].get("results", []) if r.get("rerank_skipped")]
         # Keep the header's own record of the stores (checked unchanged above); a
         # header from before stores were recorded stays without one.
         files = _RunFiles(state["results_path"], config, dataset_path, len(dataset),
-                          started=state["meta"].get("timestamp") or now,
-                          resumed_at=[*state["meta"].get("resumed_at", []), now],
-                          stores=state["meta"].get("stores"))
-        logger.info("Resuming %s: %d of %d questions finished; running %d (%s).",
-                    files.path.name, len(done), len(dataset), len(dataset) - len(done),
-                    ", ".join(f"{qid}: {why}" for qid, why in state["redo"].items()) or "none redone")
+                          started=meta.get("timestamp") or now, resumed_at=[*meta.get("resumed_at", []), now],
+                          stores=meta.get("stores"), retrievers=retrievers, earlier_skips=earlier_skips,
+                          earlier_resolved=meta.get("rerank_skips_resolved"))
     else:
         files = _RunFiles(_results_path(output_dir, config_name), config, dataset_path, len(dataset),
-                          started=now, resumed_at=[], stores=stores)
-    for problem in store_contents.query_mismatches(stores, store_contents.query_settings()):
-        logger.warning("Stores and query settings disagree: %s.", problem)
-    todo = [i for i in range(len(dataset)) if i not in done]
+                          started=now, resumed_at=[], stores=stores, retrievers=retrievers)
 
-    logger.info("Evaluating %d questions (mode=%s, pipeline=%s, k=%d, judge=%s, hyde=%s).",
-                len(todo), mode, pipeline, k, judge, use_hyde)
-    files.write_all(done, status="RUNNING")      # header first; drops stale lines on resume
-    parent_store = load_parent_store() if todo else None
-    if embed_cache:
-        embedder.enable_embedding_cache()
-    error: BaseException | None = None
-    try:
-        for i in todo:
-            record = evaluate_item(dataset[i], k, mode, judge, parent_store,
-                                   use_hyde=use_hyde, pipeline=pipeline, config_name=config_name)
-            files.add(done, i, record, record.pop("_trace"))
-    except BaseException as exc:  # incl. KeyboardInterrupt: save what finished, then re-raise
-        error = exc
-        raise
-    finally:
+    with run_log.capture(files.log_path):
+        logger.info("Run %s: %s (config %s, pipeline %s, retrievers %s, rerank cap %s).",
+                    "resumed" if resume else "started", files.path.name, config_name, pipeline,
+                    "+".join(retrievers), "none" if max_reranks is None else max_reranks)
+        if resume:
+            logger.info("Resuming %s: %d of %d questions finished; running %d (%s).",
+                        files.path.name, len(done), len(dataset), len(dataset) - len(done),
+                        ", ".join(f"{qid}: {why}" for qid, why in state["redo"].items()) or "none redone")
+        for problem in store_contents.query_mismatches(stores, store_contents.query_settings()):
+            logger.warning("Stores and query settings disagree: %s.", problem)
+        todo = [i for i in range(len(dataset)) if i not in done]
+
+        logger.info("Evaluating %d questions (mode=%s, pipeline=%s, k=%d, judge=%s, hyde=%s).",
+                    len(todo), mode, pipeline, k, judge, use_hyde)
+        files.write_all(done, status="RUNNING")      # header first; drops stale lines on resume
+        parent_store = load_parent_store() if todo else None
+        if embed_cache:
+            embedder.enable_embedding_cache()
+        cohere_rerank.set_call_cap(max_reranks)
+        error: BaseException | None = None
         try:
-            payload = files.write_all(done, error=error)
+            for n, i in enumerate(todo, start=1):
+                logger.info("Question %s (%d of %d this session).", dataset[i].get("id"), n, len(todo))
+                record = evaluate_item(dataset[i], k, mode, judge, parent_store, use_hyde=use_hyde,
+                                       pipeline=pipeline, config_name=config_name, retrievers=retrievers)
+                files.add(done, i, record, record.pop("_trace"))
+        except BaseException as exc:  # incl. KeyboardInterrupt: save what finished, then re-raise
+            error = exc
+            raise
         finally:
-            if embed_cache:
-                embedder.save_embedding_cache()
-                embedder.disable_embedding_cache()
-        if error is not None:
-            logger.error("Run stopped after %d of %d questions (%s: %s); the finished ones are saved in %s.",
-                         len(done), len(dataset), type(error).__name__, error, files.path)
-            if hasattr(error, "add_note"):      # shown under the traceback
-                error.add_note(f"Finished questions are saved in {files.path}. "
-                               f"Continue with: python scripts/run_eval.py --resume {files.path}")
+            sent = cohere_rerank.calls_sent()
+            cohere_rerank.set_call_cap(None)
+            try:
+                payload = files.write_all(done, error=error)
+            finally:
+                if embed_cache:
+                    embedder.save_embedding_cache()
+                    embedder.disable_embedding_cache()
+            logger.info("Rerank requests sent this session: %d.", sent)
+            if error is not None:
+                logger.error("Run stopped after %d of %d questions (%s: %s); the finished ones are saved in %s.",
+                             len(done), len(dataset), type(error).__name__, error, files.path)
+                if hasattr(error, "add_note"):      # shown under the traceback
+                    error.add_note(f"Finished questions are saved in {files.path}. "
+                                   f"Continue with: python scripts/run_eval.py --resume {files.path}")
 
-    if payload["summary"]["rerank_skips"]:
-        logger.warning("%d/%d question(s) skipped rerank after retries; run is INVALID.",
-                       payload["summary"]["rerank_skips"], len(dataset))
-    logger.info("Saved eval results to %s (trace %s)", files.path, files.trace_path.name)
+        if payload["summary"]["rerank_skips"]:
+            logger.warning("%d/%d question(s) skipped rerank; run is INVALID (%s).",
+                           payload["summary"]["rerank_skips"], len(dataset),
+                           ", ".join(f"{r['id']}: {(r.get('rerank_skip') or {}).get('reason', 'unknown')}"
+                                     for r in payload["results"] if r.get("rerank_skipped")))
+        logger.info("Saved eval results to %s (trace %s, log %s)", files.path, files.trace_path.name,
+                    files.log_path.name)
     return payload

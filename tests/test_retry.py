@@ -10,7 +10,7 @@ from pinecone.openapi_support.exceptions import PineconeApiException, ServiceExc
 from urllib3 import exceptions as u3
 
 from src.ingestion import pinecone_store as ps
-from src.utils.retry import is_transient_error
+from src.utils.retry import is_timeout_error, is_transient_error
 
 
 def _caused_by(cause):
@@ -112,3 +112,22 @@ def test_fetch_still_retries_every_error(sleeps):
     index = _FakeIndex([ValueError("odd"), ValueError("odd")])      # not transient, retried anyway
     assert ps.fetch_existing_ids(["a"], index=index) == {"a"}
     assert index.calls == 3 and sleeps == [ps.NET_BACKOFF, ps.NET_BACKOFF * 2]
+
+
+def test_timeout_errors_are_recognised():
+    import httpx
+    from urllib3.exceptions import ReadTimeoutError
+    assert is_timeout_error(httpx.ReadTimeout("read timed out"))
+    assert is_timeout_error(TimeoutError())
+    assert is_timeout_error(ReadTimeoutError(None, "/query", "Read timed out."))
+    assert is_timeout_error(PineconeApiException(status=504, reason="Gateway Timeout"))
+    wrapped = RuntimeError("query failed")
+    wrapped.__cause__ = httpx.ConnectTimeout("connect timeout")
+    assert is_timeout_error(wrapped)
+
+
+def test_other_errors_are_not_timeouts():
+    assert not is_timeout_error(PineconeApiException(status=429, reason="Too Many Requests"))
+    assert not is_timeout_error(ServiceException(status=503, reason="Service Unavailable"))
+    assert not is_timeout_error(ValueError("bad request"))
+    assert not is_timeout_error(ConnectionResetError("connection reset by peer"))

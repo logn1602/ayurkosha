@@ -111,6 +111,7 @@ Runs, how each was made and per-question ranks: `data/eval/runs/` and `data/eval
 make eval-retrieval                   # retrieval metrics (Cohere + Pinecone; no Claude cost)
 python scripts/run_eval.py --judge    # adds LLM-judge answer scores
 python scripts/run_eval.py --resume data/eval/eval_results/<run>.json   # continue a stopped run
+python scripts/run_eval.py --retrieval-only --retrievers semantic --max-reranks 30   # one leg, capped reranks
 python scripts/rescore.py data/eval/runs/<phase>_<ts>   # rescore saved runs offline, zero API calls
 ```
 
@@ -119,7 +120,10 @@ what it finished, and `--resume` runs only the rest. Pinecone queries and Cohere
 network errors with backoff. An exhausted Cohere monthly quota stops the run at once, and so does a Claude
 credit, billing or API key error (in generation, the judge or HyDE), so no reranks are spent after it.
 Each run header records what the stores actually hold, read from the data rather than from settings, and a
-resume refuses to continue on stores that changed.
+resume refuses to continue on stores that changed. It also records the retrievers fused and every question
+that skipped rerank, with the reason (cap hit, timeout, rate limited, API error). A log file beside each run
+keeps every warning, retry and skipped call, including retries that later succeeded, and one line per Cohere
+request. `--max-reranks N` caps the rerank requests a run may send, retries included.
 
 ## Grounding & Safety
 

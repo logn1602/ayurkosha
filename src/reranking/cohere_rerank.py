@@ -17,6 +17,8 @@ exponential backoff, and reports whether reranking was ultimately skipped,
 since an unranked fallback silently contaminates retrieval metrics. A
 monthly-quota 429 raises CohereQuotaExhausted immediately (no retries) so the
 eval aborts clearly; any other error (e.g. a bad request) skips without retry.
+A skip comes back as a RerankSkip saying why (cap hit, timeout, rate limited
+or API error), and ``set_call_cap`` limits how many requests the eval may send.
 
 Build this in: Phase 3, Step 4
 """
@@ -25,12 +27,13 @@ from __future__ import annotations
 
 import logging
 import time
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from config.settings import settings
 from src.ingestion.context_headers import contextual_text
 from src.ingestion.embedder import _is_rate_limit, raise_if_quota_exhausted
-from src.utils.retry import is_transient_error
+from src.utils.retry import is_timeout_error, is_transient_error
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +42,46 @@ RERANK_MODEL = "rerank-multilingual-v3.0"
 _client = None
 # Monotonic time of the last paced rerank call (rerank_with_retry only).
 _last_call_at: float | None = None
+# Requests rerank_with_retry may still send (None: no cap), and how many it has sent.
+_call_cap: int | None = None
+_calls_sent = 0
+
+SKIP_REASONS = ("cap hit", "timeout", "rate limited", "API error")
+
+
+@dataclass(frozen=True)
+class RerankSkip:
+    """Why rerank_with_retry fell back to the unranked list.
+
+    Truthy, so a caller that only asks ``if skipped`` keeps working.
+    ``attempts`` counts the requests sent for this query (0 when the cap
+    stopped it before the first).
+    """
+
+    reason: str
+    attempts: int
+    error: str = ""
+
+    def __bool__(self) -> bool:
+        return True
+
+    def as_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def set_call_cap(cap: int | None) -> None:
+    """Let rerank_with_retry send at most ``cap`` more requests (None: no cap).
+
+    Retries count. Once the cap is reached, rerank_with_retry returns the
+    unranked list with reason "cap hit" without calling Cohere.
+    """
+    global _call_cap, _calls_sent
+    _call_cap, _calls_sent = cap, 0
+
+
+def calls_sent() -> int:
+    """Requests rerank_with_retry has sent since the last set_call_cap."""
+    return _calls_sent
 
 
 def _get_client():
@@ -93,7 +136,7 @@ def rerank_with_retry(
     results: list[dict[str, Any]],
     top_n: int | None = None,
     model: str = RERANK_MODEL,
-) -> tuple[list[dict[str, Any]], bool]:
+) -> tuple[list[dict[str, Any]], bool | RerankSkip]:
     """Rerank with client-side pacing and retry/backoff (eval path).
 
     429s and transient network errors are retried up to
@@ -101,9 +144,10 @@ def rerank_with_retry(
     doubled each retry.
 
     Returns:
-        ``(results, skipped)``. ``skipped`` is True when reranking failed after
-        all retries (or on an error a retry can't fix) and the unranked top_n
-        fallback was returned instead.
+        ``(results, skipped)``. ``skipped`` is False when reranking worked. When
+        it failed after all retries, hit an error a retry can't fix, or the call
+        cap (set_call_cap) was reached, the unranked top_n fallback is returned
+        and ``skipped`` is a RerankSkip with the reason.
 
     Raises:
         CohereQuotaExhausted: the key's monthly quota is used up.
@@ -112,25 +156,36 @@ def rerank_with_retry(
     if not results:
         return [], False
 
+    global _calls_sent
     keep = min(top_n, len(results))
     retries = settings.rerank_max_retries
     for attempt in range(retries + 1):
+        if _call_cap is not None and _calls_sent >= _call_cap:
+            logger.warning("Rerank SKIPPED: the cap of %d rerank call(s) is reached; not calling Cohere, "
+                           "returning unranked top %d.", _call_cap, keep)
+            return results[:keep], RerankSkip("cap hit", attempt, f"cap of {_call_cap} rerank call(s) reached")
         _pace()
+        _calls_sent += 1
         try:
-            return _call_rerank(query, results, keep, model), False
+            ranked = _call_rerank(query, results, keep, model)
         except Exception as exc:  # noqa: BLE001: Cohere raises varied error types
             raise_if_quota_exhausted(exc, "rerank")
             rate_limited = _is_rate_limit(exc)
             if not (rate_limited or is_transient_error(exc)) or attempt == retries:
-                logger.warning("Cohere rerank failed after %d attempt(s) (%s); "
-                               "returning unranked top %d.", attempt + 1, exc, keep)
-                return results[:keep], True
+                reason = "rate limited" if rate_limited else "timeout" if is_timeout_error(exc) else "API error"
+                logger.warning("Rerank SKIPPED: Cohere rerank failed after %d attempt(s) (%s: %s); "
+                               "returning unranked top %d.", attempt + 1, reason, exc, keep)
+                return results[:keep], RerankSkip(reason, attempt + 1, f"{type(exc).__name__}: {exc}")
             wait = settings.rerank_backoff_base * (2 ** attempt)
             logger.warning("Cohere rerank %s (attempt %d/%d); retrying in %.1fs.",
                            "rate-limited" if rate_limited else f"network error ({exc})",
                            attempt + 1, retries + 1, wait)
             time.sleep(wait)
-    return results[:keep], True  # pragma: no cover — loop always returns
+            continue
+        if attempt:
+            logger.info("Cohere rerank succeeded on attempt %d/%d.", attempt + 1, retries + 1)
+        return ranked, False
+    raise AssertionError("unreachable: the last attempt returns")  # pragma: no cover
 
 
 def _pace() -> None:

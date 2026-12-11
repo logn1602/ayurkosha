@@ -32,6 +32,9 @@ Thumbs.db
 
 # Logs
 *.log
+# Eval run logs are kept with their committed run folders
+!data/eval/runs/**/*.log
+!data/eval/heldout/runs/**/*.log
 
 # Redis
 dump.rdb

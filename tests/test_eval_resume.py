@@ -153,7 +153,8 @@ def test_resume_runs_only_the_questions_that_did_not_finish(stack):
     assert meta["status"] == "VALID" and meta["completed"] == 4 and "error" not in saved
     assert meta["timestamp"] == before_meta["timestamp"] and len(meta["resumed_at"]) == 1
     assert saved["results"][:2] == before["results"]               # kept records untouched
-    assert sorted(p.name for p in stack.out.iterdir()) == [path.name, path.with_suffix(".jsonl").name]
+    assert sorted(p.name for p in stack.out.iterdir()) == sorted(        # one run: results, trace, log
+        [path.name, path.with_suffix(".jsonl").name, path.with_suffix(".log").name])
 
 
 def test_resumed_run_scores_the_same_as_an_uninterrupted_one(stack, tmp_path):
@@ -368,7 +369,8 @@ def test_resume_settings_come_from_the_saved_run(stack):
     path, _ = _crash_at(stack, pipeline="rerank_mmr", config_name="my_mmr")
     kw = re_mod.resume_settings(path)
     assert kw == {"dataset_path": str(stack.dataset), "mode": "retrieval", "judge": False, "k": 2,
-                  "use_hyde": False, "pipeline": "rerank_mmr", "config_name": "my_mmr", "resume": path}
+                  "use_hyde": False, "pipeline": "rerank_mmr", "config_name": "my_mmr", "resume": path,
+                  "retrievers": ["semantic", "bm25"]}
 
 
 # ── scripts/run_eval.py --resume ──────────────────────────────────────

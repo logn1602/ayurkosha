@@ -69,3 +69,46 @@ def is_transient_error(exc: BaseException) -> bool:
             return True
         current = current.__cause__ or current.__context__
     return False
+
+
+TIMEOUT_STATUS = frozenset({408, 504})
+_TIMEOUT_PHRASES = ("timed out", "timeout")
+
+
+def _timeout_types() -> tuple[type[BaseException], ...]:
+    types: list[type[BaseException]] = [TimeoutError]
+    try:
+        import httpx
+        types.append(httpx.TimeoutException)
+    except ImportError:  # pragma: no cover
+        pass
+    try:
+        from urllib3 import exceptions as u3
+        types.append(u3.TimeoutError)
+    except ImportError:  # pragma: no cover
+        pass
+    return tuple(types)
+
+
+def is_timeout_error(exc: BaseException) -> bool:
+    """True if the error, or one of its causes, is a timeout.
+
+    A timeout class (built-in, httpx, urllib3), an HTTP 408 or 504, or a
+    message that says the request timed out. Used to label why a call was
+    given up on; is_transient_error decides whether to retry it.
+    """
+    types = _timeout_types()
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, types):
+            return True
+        status = _http_status(current)
+        if status is not None:
+            return status in TIMEOUT_STATUS
+        text = str(current).lower()
+        if any(phrase in text for phrase in _TIMEOUT_PHRASES):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
