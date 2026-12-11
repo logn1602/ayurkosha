@@ -135,10 +135,15 @@ What the rule gives, as it stands (2026-12-10):
   chapter 1, Ayuskamiya, the 25-page survey that opens the work, exactly at the
   cap, so all of it is gold for the Basti question. AH's Basti chapter (19; p325:
   "Basti is the best line of treatment for vata") isn't cited for this row, so it
-  isn't gold.
-- **eval_119 (held out).** AH PDF pages 361-364 hold chapter 22 (Gandusadi) text
-  ahead of its opening on p365. The headers put them in chapter 21, so the
-  Dhumapana chapter gold includes four pages on gargles.
+  isn't gold. Left as is by the reviewer on 2026-12-10: p325 came to light by
+  looking at what the system retrieved, and labels are never derived from
+  retrieval output (§2).
+- **eval_119 (held out), fixed 2026-12-10.** AH PDF pages 361-364 hold chapter 22
+  (Gandusadi) text ahead of its opening page, p365, a scan defect. The headers
+  first put them in chapter 21, so the Dhumapana chapter gold took in four pages on
+  gargles. They are now headed as chapter 22 (`_AH_PAGES_BEFORE_OPENING` in
+  `src/ingestion/context_headers.py`, 25 chunks re-embedded), and eval_119's AH span
+  is p354-360 (12 parents).
 
 A chapter over 25 pages keeps page-level gold for its cited pages. The cap guards
 against mixed-topic chapters: Sushruta Sutrasthana 46 runs ~100 pages through

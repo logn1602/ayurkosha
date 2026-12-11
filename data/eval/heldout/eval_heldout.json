@@ -870,14 +870,6 @@
       "ashtanga_hridaya_vidyanath_illustrated_pdf_359_P0",
       "ashtanga_hridaya_vidyanath_illustrated_pdf_359_P1",
       "ashtanga_hridaya_vidyanath_illustrated_pdf_360_P0",
-      "ashtanga_hridaya_vidyanath_illustrated_pdf_361_P0",
-      "ashtanga_hridaya_vidyanath_illustrated_pdf_361_P1",
-      "ashtanga_hridaya_vidyanath_illustrated_pdf_362_P0",
-      "ashtanga_hridaya_vidyanath_illustrated_pdf_362_P1",
-      "ashtanga_hridaya_vidyanath_illustrated_pdf_363_P0",
-      "ashtanga_hridaya_vidyanath_illustrated_pdf_363_P1",
-      "ashtanga_hridaya_vidyanath_illustrated_pdf_364_P0",
-      "ashtanga_hridaya_vidyanath_illustrated_pdf_364_P1",
       "sushruta_samhita_vol_2_pdf_708_P0",
       "sushruta_samhita_vol_2_pdf_709_P0",
       "sushruta_samhita_vol_2_pdf_709_P1",
@@ -919,7 +911,7 @@
         "source": "ashtanga_hridaya_vidyanath_illustrated.pdf",
         "chapter": "Sutrasthana, Dhumapana-Vidhi Adhyaya (21)",
         "first_page": 354,
-        "last_page": 364
+        "last_page": 360
       },
       {
         "source": "sushruta_samhita_vol_2.pdf",

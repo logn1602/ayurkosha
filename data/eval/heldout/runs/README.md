@@ -1,0 +1,47 @@
+# Held-out runs
+
+The held-out set (`../eval_heldout.json`, 20 questions) was run once with the final
+pipeline on 2026-12-10, after all tuning on the main 30. Its labels were final before
+the first run: the chapter rule and the eval_119 header fix were applied first.
+
+| Folder | Setup | Configs | Cohere calls |
+|---|---|---|---|
+| `heldout_20261210_204740` | current: index ayurkosha-v2 and the live stores (headers, font map, folding, glued-word split, header items in BM25) | rrf, rerank | 20 query embeds, 20 reranks |
+| `before_setup_20261210_205317` | the setup before this work: index ayurkosha and the stores from `data/cache/backup_20261210_022559/`, every new text flag off | rrf | 0 |
+
+The old-setup folder was run in one Python process that set the old flags, opened a
+read-only handle to the old index and loaded the old stores from the backup; `.env`,
+`data/cache` and ayurkosha-v2 were not touched (the embedding cache was read only: all
+20 queries were cached). Embeds, index creation and Pinecone writes were blocked. The
+same runner reproduced the committed main-set `before` rrf run exactly (30 of 30
+fused lists identical).
+
+Each folder's `per_question.md` is `scripts/rescore.py --per-question` against the
+held-out labels.
+
+## Results (final labels)
+
+| Set | Setup | Pipeline | Work Hit@6 | Work MRR@6 | Passage Hit@6 | Passage MRR@6 | Passage Recall@6 |
+|---|---|---|---|---|---|---|---|
+| main | old setup | rrf | 0.933 | 0.734 | 0.700 | 0.343 | 0.333 |
+| main | old setup | rerank | 0.900 | 0.715 | 0.767 | 0.555 | 0.370 |
+| main | current | rrf | 1.000 | 0.928 | 0.900 | 0.647 | 0.503 |
+| main | current | rerank | 0.967 | 0.839 | 0.967 | 0.729 | 0.551 |
+| held-out | old setup | rrf | 0.850 | 0.767 | 0.600 | 0.362 | 0.216 |
+| held-out | current | rrf | 1.000 | 0.917 | 0.850 | 0.662 | 0.527 |
+| held-out | current | rerank | 1.000 | 0.883 | 0.950 | 0.796 | 0.642 |
+
+Main-set rows are the committed `before` and `recheck` runs rescored against the final
+labels. With 20 questions, one question moves Hit@6 by 0.05.
+
+- **Old setup to current (rrf):** passage MRR@6 0.362 to 0.662 on the held-out set,
+  0.343 to 0.647 on the main set.
+- **Rerank over rrf (current):** passage MRR@6 +0.133 held out, +0.082 main; work MRR@6
+  -0.033 held out, -0.089 main. Rerank misses eval_120 (rrf rank 1, rerank rank 8: it
+  prefers general dosha-subduing treatment text to the seasonal elimination passage).
+- **Header items in BM25 (rrf, run in memory without them):** passage MRR@6 0.571 to
+  0.662 held out, no question slipping; 0.576 to 0.647 main, with five slips inside the
+  top 6.
+- **Chapter rule:** of the five held-out rows it changed (eval_116 to 120), it decides
+  one result: eval_120 under rrf (rank 15 under page-level gold, 1 under chapter gold).
+  Under rerank no held-out result changes.

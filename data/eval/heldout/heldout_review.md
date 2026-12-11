@@ -40,12 +40,14 @@ had chapter gold and come out unchanged. Evidence and gold works are unchanged.
 | eval_116 Svedana | Sweda-vidhi (17), p299-309, 21 parents | Cikitsa 32, vol 2 p613-619, 7 parents | 2 -> 28 |
 | eval_117 Leech therapy | (not cited) | Sutrasthana 13, vol 1 p187-194, 8 parents | 2 -> 8 |
 | eval_118 Agnikarma vs Kshara | Ksara-Agnikarma-vidhi (30), p445-455, 20 parents | Sutrasthana 12, vol 1 p177-186, 10 parents | 3 -> 30 |
-| eval_119 Dhumapana | Dhumapana-vidhi (21), p354-364, 20 parents | Cikitsa 40, vol 2 p708-726, 20 parents | 4 -> 40 |
+| eval_119 Dhumapana | Dhumapana-vidhi (21), p354-360, 12 parents | Cikitsa 40, vol 2 p708-726, 20 parents | 4 -> 32 |
 | eval_120 Seasonal regimen | Roganutpadaniya (4), p88-95, 13 parents | Sutrasthana 6, vol 1 p134-144, 11 parents | 4 -> 24 |
 
-Notes: eval_119's AH span includes p361-364, which hold chapter 22 (Gandusadi) text ahead
-of its opening on p365 (a known header limit), and its Sushruta chapter is shared with
-main-set eval_029 (Nasya). The set has still never been run.
+Notes: eval_119's AH span first ran to p364. Pages 361-364 hold chapter 22 (Gandusadi)
+text ahead of its opening on p365, a scan defect; once their headers were fixed (25 chunks
+re-embedded, 2026-12-10) the span became p354-360 and the row 32 passages instead of 40.
+Its Sushruta chapter is shared with main-set eval_029 (Nasya). The labels were final
+before the set was first run.
 
 ## Held-out pharmacopoeia rows: evidence (criteria v2, corpus text only)
 

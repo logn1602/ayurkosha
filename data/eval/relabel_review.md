@@ -218,5 +218,5 @@ Rank of the first passage hit, old labels -> new (one value when unchanged):
 
 The whole change comes from eval_027 (Virechana) and eval_030 (Dinacharya). eval_028
 doesn't move: its top hits come from AH's Basti chapter (19), which isn't cited for the
-row (see LABELING_CRITERIA.md 2a). eval_023 is unchanged; it stays a known retrieval
+row and stays uncited, since it was found through retrieval output (LABELING_CRITERIA.md 2a). eval_023 is unchanged; it stays a known retrieval
 limitation (README), not a label problem.

@@ -387,6 +387,35 @@ def test_ah_opening_starts_the_chapter_and_clears_the_item():
     assert _headers_at_start(recs)[2:] == [f"{AH} > Sutrasthana, Dinacarya Adhyaya (2)"] * 2
 
 
+def _ah_misplaced_pages():
+    # Vidyanath p358-367: chapter 22's gargle pages come before its opening page (p365).
+    texts = {358: "324 Astanga Hrdayam: Sutra-sthana\n* He should be asked to inhale the smoke",
+             359: "1\nDHUMAPANA-VIDHI ADHYAYA\n[Inhalation of Smoke]\nPreamble",
+             360: "Dhumapana-Vidhi Adhyaya : 1 327\nBenefits of dhumapana have been narrated.",
+             361: "Ascotananjana-Vidhi Adhyaya : 3 361\nSamana gandusa: decoctions of tikta drugs",
+             362: "362 Astanga Hrdayam: Sutra-sthana\nPaste of sesamum seeds used for gandusa",
+             365: "GANDUSADI-VIDHI ADHYAYA\n[Mouth Gargles & Others]\nAfter 'Dhumapana-vidhi', Acarya Vagbhata",
+             366: "Gandusadi-Vidhi Adhyaya : 2 333\nMukhalepa is contraindicated",
+             367: "3\nASCOTANANJANA-VIDHI ADHYAYA\n[Eye Drops]\nAfter 'Gandusadi-vidhi Adhyaya', now"}
+    return [{"text": t, "metadata": {"source": "ashtanga_hridaya_vidyanath_illustrated.pdf", "page": p,
+                                     "text_name": AH}} for p, t in texts.items()]
+
+
+def test_ah_pages_ahead_of_their_opening_belong_to_its_chapter():
+    heads = _headers_at_start(annotate_context(_ah_misplaced_pages()))
+    dhuma, gandusa = f"{AH} > Sutrasthana, Dhumapana-Vidhi Adhyaya (1)", f"{AH} > Sutrasthana, Gandusadi-Vidhi Adhyaya (2)"
+    assert heads[2] == dhuma
+    assert heads[3:7] == [gandusa] * 4                       # p361-362, then the opening (p365) keeps chapter 2
+    assert heads[7].endswith("Adhyaya (3)")                  # the next opening still counts on from there
+
+
+def test_without_the_scan_defect_entry_those_pages_stay_in_the_previous_chapter(monkeypatch):
+    from src.ingestion import context_headers
+    monkeypatch.setattr(context_headers, "_AH_PAGES_BEFORE_OPENING", ())
+    heads = _headers_at_start(annotate_context(_ah_misplaced_pages()))
+    assert heads[3:5] == [f"{AH} > Sutrasthana, Dhumapana-Vidhi Adhyaya (1)"] * 2
+
+
 def test_ah_misprinted_running_heads_do_not_move_the_chapter():
     # The edition heads chapter 17 "Sneha-Vidhi Adhyaya : 16" and chapters
     # 20 to 22 "Ascotananjana-Vidhi Adhyaya : 23". Openings number the
