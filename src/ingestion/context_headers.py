@@ -167,6 +167,14 @@ _AH_TITLE_WORDS_RE = re.compile(r"[A-Z][A-Z\-]{2,}(?:\s+[A-Z][A-Z\-]{2,})*")
 # divider); the odd-page running head "Annexure: II" is mixed case.
 _AH_BACK_MATTER_RE = re.compile(
     r"^\W{0,5}(?:ANNEXURE\b(?:\s*:?\s*([IVX]+)\b)?|(MAULIKA SIDDHANTA|INDEX|SYLLABUS|ABOUT THE BOOK)\b)")
+# Scan defects: (source, first page, last page) of pages the PDF puts ahead of
+# their own chapter's opening page. Vidyanath p361-364 are chapter 22's
+# gargle pages (definition, types, proper and improper signs); chapter 21
+# closes on p360 and chapter 22's opening page follows them as p365. No text
+# marker tells these apart: the colophon that closes a chapter ("Thus ends
+# the ... chapter") can be followed by more of its summary (p285-286), and
+# "Thus ends the group of ..." closes sections inside chapter 6.
+_AH_PAGES_BEFORE_OPENING = (("ashtanga_hridaya_vidyanath_illustrated.pdf", 361, 364),)
 
 _STHANA_NAMES = {"sutra": "Sutrasthana", "nidana": "Nidanasthana", "sharira": "Sharirasthana",
                  "sarira": "Sharirasthana", "chikitsa": "Chikitsasthana", "chikitsita": "Chikitsasthana",
@@ -387,7 +395,9 @@ def _ah_page_marks(records: list[dict[str, Any]]) -> dict[int, tuple[list, list]
     agreeing running head; failing that, by the next opening ("After
     'Sastra-vidhi Adhyaya' ..."); failing that, by its own opening title.
     From the first back-matter heading on, each heading is the section and
-    there are no items (glossary entries look like drug entries).
+    there are no items (glossary entries look like drug entries). Pages listed
+    in _AH_PAGES_BEFORE_OPENING open their chapter themselves; the opening
+    that follows them then doesn't move the chapter on again.
     """
     by_source: dict[str, list[dict[str, Any]]] = {}
     for record in records:
@@ -395,8 +405,10 @@ def _ah_page_marks(records: list[dict[str, Any]]) -> dict[int, tuple[list, list]
         if meta.get("text_name") == "Ashtanga Hridaya":
             by_source.setdefault(meta.get("source", ""), []).append(record)
     out: dict[int, tuple[list, list]] = {}
-    for recs in by_source.values():
+    for source, recs in by_source.items():
         sthana, run, chapter, back = None, 0, 0, False     # run: which sthana, counting from 0
+        early = None                                       # chapter opened by pages ahead of its opening
+        before_opening = [(first, last) for src, first, last in _AH_PAGES_BEFORE_OPENING if src == source]
         heads: dict[tuple, Counter] = {}
         previous: dict[tuple, str] = {}
         titles: dict[tuple, str] = {}
@@ -424,13 +436,21 @@ def _ah_page_marks(records: list[dict[str, Any]]) -> dict[int, tuple[list, list]
                     sections.append((0, ("sthana_change", sthanas[0])))
                 sthana = sthanas[0]
             opening = _ah_opening(text)
+            page = record.get("metadata", {}).get("page")
+            if not opening and early is None and any(first <= (page or 0) <= last for first, last in before_opening):
+                chapter = early = chapter + 1
+                sections.append((0, ("chapter", (run, chapter))))
+                items.insert(0, (0, ""))
             if opening:
                 number, title = opening
                 ended = _AH_PREVIOUS_RE.search(text[:_AH_PREVIOUS_WINDOW])
-                if ended and chapter:
-                    previous[(run, chapter)] = ended.group(1)
-                ahead = number is not None and chapter < number <= chapter + _AH_CHAPTER_MAX_STEP
-                chapter = number if ahead else chapter + 1
+                ended_chapter = chapter - 1 if early == chapter else chapter
+                if ended and ended_chapter:
+                    previous[(run, ended_chapter)] = ended.group(1)
+                if early != chapter:
+                    ahead = number is not None and chapter < number <= chapter + _AH_CHAPTER_MAX_STEP
+                    chapter = number if ahead else chapter + 1
+                early = None
                 titles[(run, chapter)] = title
                 sections.append((0, ("chapter", (run, chapter))))
                 items.insert(0, (0, ""))
