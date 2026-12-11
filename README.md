@@ -71,8 +71,22 @@ Metrics, commands, run folders, resume and run logs: [`docs/evaluation.md`](docs
 
 Every citation is checked against the retrieved sources: **citations that don't map to a real source are stripped and reported**. When the sources don't cover a question, it **says so instead of answering beyond them**.
 
+Example (`scripts/demo_query.py`, 2026-12-10; answer trimmed):
+
 > **Q:** What are the Rasa, Guna, Virya, and Vipaka of Ashwagandha?
-> **A:** *"…the provided source passages do not contain information about Ashwagandha… I am unable to provide these properties, as doing so would require generating information not present in the provided texts."*
+>
+> | Property | Value |
+> |---|---|
+> | **Rasa** (taste) | Tikta (bitter), Kaṣāya (astringent) |
+> | **Guṇa** (quality) | Laghu (light) |
+> | **Vīrya** (potency) | Uṣṇa (hot) |
+> | **Vipāka** (post-digestive effect) | Madhura (sweet) |
+>
+> 【1】*(Ayurvedic Pharmacopoeia of India, p. 40)*
+>
+> Ashwagandha is described as: **Vātakaphāpaha** (pacifies Vāta and Kapha Dosha), **Balya** (strengthens), **Rasāyana** (rejuvenative/adaptogenic), and **Vājīkaraṇa** (aphrodisiac). 【1】
+>
+> **Sources:** 【1】 Ayurvedic Pharmacopoeia of India, p. 40. 1 source cited, 0 hallucinated citations.
 
 Rasa Shastra (mineral/metallic) preparations always trigger a supervision warning, and clinical answers close with a qualified-practitioner (Vaidya) disclaimer.
 
@@ -97,7 +111,7 @@ Returns a structured, cited answer: classical formulations with ingredient table
 - **Cohere**: multilingual embeddings and cross-encoder reranking
 - **Pinecone**: vector search
 - **BM25 (rank_bm25)**: keyword search with a custom Ayurvedic tokenizer
-- **Redis**: query caching
+- **Redis**: query caching (planned)
 
 ## Quick Start
 
