@@ -9,10 +9,14 @@ Run: python -m pytest tests/test_eval_dataset.py
 import json
 from pathlib import Path
 
+import pytest
+
 from src.evaluation.retrieval_metrics import _CANONICAL_BY_LOWER, parse_support_id, work_key
 
 EVAL_DIR = Path(__file__).resolve().parents[1] / "data" / "eval"
 DATASET = json.loads((EVAL_DIR / "eval_dataset.json").read_text(encoding="utf-8"))
+HELDOUT = json.loads((EVAL_DIR / "heldout" / "eval_heldout.json").read_text(encoding="utf-8"))
+BOTH = pytest.mark.parametrize("dataset", [DATASET, HELDOUT], ids=["main", "heldout"])
 SCHEMA = json.loads((EVAL_DIR / "eval_dataset.schema.json").read_text(encoding="utf-8"))
 ITEM = SCHEMA["items"]
 PROV = ITEM["properties"]["provenance"]
@@ -61,9 +65,10 @@ def _in_chapters(item, pid):
                for c in item.get("gold_chapters", []))
 
 
-def test_gold_passages_are_evidenced_parents_of_gold_works():
+@BOTH
+def test_gold_passages_are_evidenced_parents_of_gold_works(dataset):
     """Each gold passage is cited evidence, or lies in the chapter a cited page stands for."""
-    for item in DATASET:
+    for item in dataset:
         assert item["gold_passages"], item["id"]
         evidence = set(item["provenance"]["supporting_chunk_ids"])
         works = {work_key(w) for w in item["gold_works"]}
@@ -73,20 +78,41 @@ def test_gold_passages_are_evidenced_parents_of_gold_works():
             assert pid in evidence or _in_chapters(item, pid), (item["id"], pid)
 
 
-CHAPTER_ROWS = {"eval_018", "eval_019", "eval_020", "eval_021", "eval_022", "eval_023", "eval_024", "eval_025"}
+CHAPTER_WORKS = ("sushruta", "ashtanga_hridaya")
 
 
-def test_chapter_gold_only_on_the_disease_rows_and_covers_their_cited_pages():
-    for item in DATASET:
+@BOTH
+def test_chapter_gold_follows_one_rule(dataset):
+    """Clinical and classical rows: every cited Sushruta / Ashtanga Hridaya page stands for its
+    chapter (LABELING_CRITERIA.md 2a). Pharmacopoeia and formulation rows stay page-level."""
+    for item in dataset:
         chapters = item.get("gold_chapters", [])
-        assert bool(chapters) == (item["id"] in CHAPTER_ROWS), item["id"]
+        cited = [p for p in item["provenance"]["supporting_chunk_ids"] if p.startswith(CHAPTER_WORKS)]
+        assert bool(chapters) == (item["category"] in ("clinical", "classical") and bool(cited)), item["id"]
         for c in chapters:
-            assert c["source"].startswith("sushruta"), item["id"]                       # never AH / API
+            assert c["source"].startswith(CHAPTER_WORKS), item["id"]                   # never API / AFI
             pages = c["last_page"] - c["first_page"] + 1
             assert pages <= 25 or c["chapter"] == "Uttaratantra, Chapter 39", (item["id"], c)   # single-topic
-        for pid in item["provenance"]["supporting_chunk_ids"]:
-            if chapters and pid.startswith("sushruta"):
-                assert _in_chapters(item, pid), (item["id"], pid)                   # cited page inside its span
+        for pid in cited if chapters else []:
+            assert _in_chapters(item, pid), (item["id"], pid)                       # cited page inside its span
+
+
+def test_procedure_rows_score_a_non_cited_page_of_their_chapter():
+    """eval_027 (Virechana) cites AH p310, the chapter opening; p320, deep in the same
+    chapter, was a miss under page-level gold and is a passage hit now."""
+    from src.evaluation import traces
+    from src.evaluation.retrieval_metrics import score_passages
+
+    passages = traces.load_gold_passages(EVAL_DIR / "eval_dataset.json")["eval_027"]
+    item = next(i for i in DATASET if i["id"] == "eval_027")
+    [ah] = [c for c in item["gold_chapters"] if c["source"].startswith("ashtanga_hridaya")]
+    assert ah["chapter"] == "Sutrasthana, Vamana Virecana-Vidhi Adhyaya (18)" and ah["first_page"] == 310
+
+    def chunk(p):
+        return {"chunk_id": f"x_{p}", "metadata": {"source": ah["source"], "page": p, "text_name": "Ashtanga Hridaya"}}
+
+    assert score_passages([chunk(320)], passages, k=6)["hit"] == 1.0
+    assert score_passages([chunk(ah["last_page"] + 2)], passages, k=6)["hit"] == 0.0   # Basti chapter, past +-1
 
 
 def test_eval_023_a_non_cited_page_of_the_kasa_chapter_is_a_passage_hit():

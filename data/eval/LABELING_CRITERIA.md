@@ -3,6 +3,10 @@
 v2 (2026-10-29): adds the reviewer's Formulary rule for treatment/management
 questions (§2) and the review-status provenance methods (§5).
 
+2026-12-10: chapter-level passage gold covers every clinical and classical row,
+the procedure and regimen questions included, with Ashtanga Hridaya chapters as
+well as Sushruta ones (§2a). Work-level gold is unchanged.
+
 How the gold labels in `eval_dataset.json` are assigned. Each item has two:
 - `gold_works`: the **work-level** gold. A retrieved chunk counts as relevant
   when its work is one of these (`src/evaluation/retrieval_metrics.py`), so a
@@ -75,37 +79,73 @@ The exceptions, decided by the reviewer on 2026-10-30:
 - **eval_017 keeps its Formulary set as passage gold:** it asks for formulations.
   The set is 51 parents: 4.2% of Formulary pages, 5.9% of its chunks.
 
-**Chapter-level gold (eval_018–025, the Sushruta disease rows, including eval_024
-Arsha).** Each cited Sushruta page stands for its whole chapter. `gold_passages`
-holds every parent chunk of that chapter, and `gold_chapters` records the span.
+**Chapter-level gold: one rule for the clinical and classical rows.** On every
+clinical and classical row (the disease, procedure and regimen questions) each
+cited Sushruta or Ashtanga Hridaya page stands for its whole chapter.
+`gold_passages` holds every parent chunk of that chapter, and `gold_chapters`
+records the span. A classical text teaches a procedure or a regimen (Virechana,
+Dinacharya) the way it teaches a disease, in a chapter given over to it, so a
+page from elsewhere in that chapter answers the question as well as the cited
+one.
+- **History.** The reviewer set chapter gold for the Sushruta disease rows
+  (eval_018 to 025) on 2026-10-30. On **2026-12-10** the reviewer extended it to
+  every clinical and classical row, Ashtanga Hridaya chapters included. Until
+  then the procedure and regimen rows were page-level, which scored a chunk from
+  the same chapter a few pages on as a miss: eval_027 cites AH p310, the opening
+  of the Vamana Virecana-vidhi chapter, and the reranker's whole top 6 came from
+  p319 to 324 of that chapter.
 - Chapters come from the context headers. A parent belongs to a chapter when one
   of its chunks is headed with it, so the gold and the embedded headers agree.
-  The chapter openings behind them were audited for all 186 chapters (see
-  `docs/corpus_text_fixes.md`).
+  The Sushruta chapter openings were audited for all 186 chapters (see
+  `docs/corpus_text_fixes.md`); the Ashtanga Hridaya headers were fixed at
+  chapter openings and in the back matter on 2026-12-10.
 - Every cited page lies inside its span. eval_019 cites three chapters (the
   pathology in Nidana 6, the treatment in Cikitsa 11 and 12) and gets all three.
 - eval_019 also gets **Cikitsa 13 (Madhumeha)**, added by the reviewer on
   2026-10-30 with no cited page. Madhumeha is one of the 20 Prameha types, so its
   treatment chapter answers "how is Prameha managed". It is listed in
   `REVIEWER_CHAPTERS` in `scripts/build_chapter_passages.py`.
+- Pharmacopoeia and formulation rows stay page-level, and so do Pharmacopoeia
+  and Formulary pages on any row (Formulary monographs follow §2).
+- The held-out set follows the same rule: eval_111 to 120 (spans in
+  `heldout/heldout_review.md`).
 
-| Row | Chapter | Pages | Parents |
-|---|---|---|---|
-| eval_018 Jvara | Uttaratantra 39 | vol 3 p190–232 (43) | 84 |
-| eval_019 Prameha | Nidana 6 + Cikitsa 11 + 12 + 13 (Madhumeha) | vol 2 p98–104, 427–433, 434–440, 441–446 (7+7+7+6) | 9+7+10+7 |
-| eval_020 Grahani | Uttaratantra 40 | vol 3 p233–257 (25) | 49 |
-| eval_021 Atisara | Uttaratantra 40 | vol 3 p233–257 (25) | 49 |
-| eval_022 Pandu | Uttaratantra 44 | vol 3 p290–297 (8) | 15 |
-| eval_023 Kasa | Uttaratantra 52 | vol 3 p347–355 (9) | 16 |
-| eval_024 Arsha | Cikitsa 6 | vol 2 p371–383 (13) | 14 |
-| eval_025 Kustha | Cikitsa 9 | vol 2 p401–416 (16) | 18 |
+| Row | Work | Chapter | Pages | Parents |
+|---|---|---|---|---|
+| eval_018 Jvara | Sushruta | Uttaratantra 39 | vol 3 p190-232 (43) | 84 |
+| eval_019 Prameha | Sushruta | Nidana 6 + Cikitsa 11 + 12 + 13 (Madhumeha) | vol 2 p98-104, 427-433, 434-440, 441-446 (7+7+7+6) | 9+7+10+7 |
+| eval_020 Grahani | Sushruta | Uttaratantra 40 | vol 3 p233-257 (25) | 49 |
+| eval_021 Atisara | Sushruta | Uttaratantra 40 | vol 3 p233-257 (25) | 49 |
+| eval_022 Pandu | Sushruta | Uttaratantra 44 | vol 3 p290-297 (8) | 15 |
+| eval_023 Kasa | Sushruta | Uttaratantra 52 | vol 3 p347-355 (9) | 16 |
+| eval_024 Arsha | Sushruta | Cikitsa 6 | vol 2 p371-383 (13) | 14 |
+| eval_025 Kustha | Sushruta | Cikitsa 9 | vol 2 p401-416 (16) | 18 |
+| eval_026 Vamana | AH + Sushruta | Vamana Virecana-vidhi (18) + Cikitsa 33 | p310-324 (15) + vol 2 p620-631 (12) | 29+12 |
+| eval_027 Virechana | AH + Sushruta | Vamana Virecana-vidhi (18) + Cikitsa 33 | p310-324 (15) + vol 2 p620-631 (12) | 29+12 |
+| eval_028 Basti | Sushruta + AH | Cikitsa 35 + Ayuskamiya (1) | vol 2 p645-653 (9) + p34-58 (25) | 9+39 |
+| eval_029 Nasya | AH + Sushruta | Nasya-vidhi (20) + Cikitsa 40 | p345-353 (9) + vol 2 p708-726 (19) | 13+20 |
+| eval_030 Dinacharya | AH + Sushruta | Dinacarya (2) + Cikitsa 24 | p59-75 (17) + vol 2 p535-557 (23) | 26+27 |
 
-A chapter over 25 pages keeps page-level gold. The cap guards against
-mixed-topic chapters: Sutrasthana 46 runs ~100 pages through every food group.
-The exception is a single-topic chapter, and so far that is only Uttaratantra 39
-(Jvara, 43 pages), decided by the reviewer on 2026-10-30. Chapter-level gold
-isn't used for the herb/property rows or for Ashtanga Hridaya and Pharmacopoeia
-passages. Those stay page-level. Rebuild with
+What the rule gives, as it stands (2026-12-10):
+- **Shared chapters.** eval_026 and 027 share both chapters (each treats Vamana
+  and Virechana together), and eval_029 shares Sushruta Cikitsa 40 (smoking,
+  nasal medication and gargles) with held-out eval_119. A chunk on the other
+  procedure of a shared chapter counts as a hit.
+- **eval_028.** Its AH page (p53, "the best line of treatment for vata...") is in
+  chapter 1, Ayuskamiya, the 25-page survey that opens the work, exactly at the
+  cap, so all of it is gold for the Basti question. AH's Basti chapter (19; p325:
+  "Basti is the best line of treatment for vata") isn't cited for this row, so it
+  isn't gold.
+- **eval_119 (held out).** AH PDF pages 361-364 hold chapter 22 (Gandusadi) text
+  ahead of its opening on p365. The headers put them in chapter 21, so the
+  Dhumapana chapter gold includes four pages on gargles.
+
+A chapter over 25 pages keeps page-level gold for its cited pages. The cap guards
+against mixed-topic chapters: Sushruta Sutrasthana 46 runs ~100 pages through
+every food group. The exception is a single-topic chapter, and so far that is
+only Uttaratantra 39 (Jvara, 43 pages), decided by the reviewer on 2026-10-30. A
+cited page outside any chapter (front matter, annexures, glossary, index) also
+stays page-level. Rebuild both label files with
 `python scripts/build_chapter_passages.py` (offline; `--write` applies). The ±1
 page allowance below still applies to chapter gold, so the page on either side
 of a chapter also counts. That page is usually the shared edge of the

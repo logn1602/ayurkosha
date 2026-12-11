@@ -163,3 +163,60 @@ the whole-monograph rule both of its chunks are in the set.
   Pharmacopoeia monograph covers. AH p149 stays out: it describes only the sprouts eaten as a
   vegetable, not the drug. Gold stays api, sushruta.
 - Both rows are now `human-reviewed`, `reviewed_by: logn1602`.
+
+## Chapter-level gold for the procedure and regimen rows (2026-12-10)
+
+Rule (LABELING_CRITERIA.md 2a, extended by the reviewer on 2026-12-10): on every
+clinical and classical row, each cited Sushruta or Ashtanga Hridaya page stands for its
+whole chapter. Applied to both label files by `scripts/build_chapter_passages.py --write`.
+Evidence and `gold_works` are unchanged, so work-level scores don't move.
+
+| Set | Rows | Change |
+|---|---|---|
+| main | eval_017 | none (Formulary only, no Sushruta or AH page) |
+| main | eval_018 to 025 | none (chapter gold since 2026-10-30, rebuilt identically) |
+| main | eval_026 to 030 | page-level to chapter-level: 2 -> 41, 2 -> 41, 2 -> 48, 2 -> 33, 3 -> 53 passages |
+| held-out | eval_111 to 115 | none (rebuilt identically) |
+| held-out | eval_116 to 120 | page-level to chapter-level: 2 -> 28, 2 -> 8, 3 -> 30, 4 -> 40, 4 -> 24 passages |
+
+Spans are in LABELING_CRITERIA.md 2a (main) and `heldout/heldout_review.md` (held out).
+
+### Saved runs rescored under the old and new labels (zero API calls)
+
+| Run | Passage Hit@6 old | new | Passage MRR@6 old | new | Passage Recall@6 old | new |
+|---|---|---|---|---|---|---|
+| before:rrf | 0.667 | **0.700** | 0.310 | **0.343** | 0.363 | 0.333 |
+| before:rerank | 0.700 | **0.767** | 0.513 | **0.555** | 0.390 | 0.370 |
+| after:rrf | 0.767 | **0.833** | 0.498 | **0.565** | 0.459 | 0.456 |
+| after:rerank | 0.867 | **0.933** | 0.618 | **0.684** | 0.526 | 0.510 |
+| after:rerank_mmr | 0.867 | **0.933** | 0.618 | **0.684** | 0.530 | 0.514 |
+| after:rerank_hyde (mean of 3) | 0.900 | **0.967** | 0.654 | **0.721** | 0.582 | 0.562 |
+| recheck 1, AH header fix: rrf | 0.767 | **0.833** | 0.526 | **0.576** | 0.459 | 0.456 |
+| recheck 1, AH header fix: rerank | 0.867 | **0.933** | 0.629 | **0.696** | 0.529 | 0.517 |
+| recheck 2, header items in BM25: rrf | 0.833 | **0.900** | 0.580 | **0.647** | 0.505 | 0.503 |
+| recheck 2, header items in BM25: rerank | 0.900 | **0.967** | 0.662 | **0.729** | 0.563 | 0.551 |
+
+Work level is identical under both label files for every run. Recall@6 dips a little
+because the larger gold sets raise its denominator (capped at 6/(set size)). The run
+folders' own `comparison.json` and `per_question.md` keep the scores against the labels
+of their day.
+
+Rank of the first passage hit, old labels -> new (one value when unchanged):
+
+| Run | eval_026 | eval_027 | eval_028 | eval_029 | eval_030 |
+|---|---|---|---|---|---|
+| before:rrf | 1 | 9 | 5 | 1 | - -> 1 |
+| before:rerank | 1 | 10 -> 4 | 3 | 2 | - -> 1 |
+| after:rrf | 1 | 12 -> 1 | 7 | 1 | - -> 1 |
+| after:rerank | 1 | - -> 1 | 3 | 3 | - -> 1 |
+| after:rerank_mmr | 1 | - -> 1 | 3 | 3 | - -> 1 |
+| after:rerank_hyde | 1/1/1 | -/-/- -> 1/1/1 | 3/3/3 | 4/3/4 | -/-/- -> 1/1/1 |
+| recheck 1: rrf | 1 | 11 -> 2 | 7 | 1 | - -> 1 |
+| recheck 1: rerank | 1 | - -> 1 | 3 | 3 | - -> 1 |
+| recheck 2: rrf | 1 | 12 -> 1 | 7 | 1 | - -> 1 |
+| recheck 2: rerank | 1 | - -> 1 | 3 | 3 | - -> 1 |
+
+The whole change comes from eval_027 (Virechana) and eval_030 (Dinacharya). eval_028
+doesn't move: its top hits come from AH's Basti chapter (19), which isn't cited for the
+row (see LABELING_CRITERIA.md 2a). eval_023 is unchanged; it stays a known retrieval
+limitation (README), not a label problem.
