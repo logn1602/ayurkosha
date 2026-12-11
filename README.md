@@ -41,11 +41,16 @@ AyurKosha ships with a **30-question evaluation harness** (`scripts/run_eval.py`
 
 > *Retrieval figures are pending re-evaluation: an audit found gold-label and corpus-text issues (OCR/font-encoding noise) that affect them.*
 
-**Known limitation: eval_023** ("How is Kasa (cough) treated in Ayurveda?"). The reranker puts the Ashtanga
-Hridaya glossary entry for Kasa ("Sudden, noisy expulsion of air from the lungs... may be suppressed by soothing
-liquids or drugs") first, and the Sushruta chapter on Kasa (Uttaratantra 52) at rank 11, outside the top 6.
-Before reranking (rrf) that chapter is at rank 3. The labels are right: the reranker prefers a short
-definition to the treatment chapter. This is left as is and counts as a miss.
+**Known weak spots.** Both are reranker misses: the labels are right, and each is left as is and counts as a miss.
+- **eval_023** ("How is Kasa (cough) treated in Ayurveda?"). The reranker puts the Ashtanga Hridaya glossary
+  entry for Kasa ("Sudden, noisy expulsion of air from the lungs... may be suppressed by soothing liquids or
+  drugs") first, and the Sushruta chapter on Kasa (Uttaratantra 52) at rank 11, outside the top 6. Before
+  reranking (rrf) that chapter is at rank 3. The reranker prefers a short definition to the treatment chapter.
+- **eval_120** (held out: "In the seasonal regimen, in which season should the doshas that built up during
+  each earlier season be subdued or pacified?"). The gold passages are at rank 1 under rrf, but the reranker
+  moves general dosha-subduing treatment text above them and the first gold passage (Ashtanga Hridaya p94, on
+  the time to eliminate each dosha) falls to rank 8. The setup from before this work shows the same miss
+  (rank 9), so it is the reranker, not a recent change. Found on the one held-out run; nothing was tuned on it.
 
 **Answer quality** — Claude LLM-as-judge, 0–10, across 30 questions:
 
