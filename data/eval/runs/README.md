@@ -22,3 +22,14 @@ any label file with zero API calls.
 python scripts/rescore.py data/eval/runs/before_<ts> --per-question
 python scripts/rescore.py data/eval/runs/before_<ts> --labels path/to/other_labels.json
 ```
+
+## Single-retriever baselines
+
+`single_retriever_20261210_211223` is not a comparison phase: it holds two rrf runs with one
+leg left out, `semantic_only` and `bm25_only`, on the current index and stores. The left-out
+retriever returns nothing, so RRF over the remaining list keeps its order, cut to the same 15.
+They cost no Cohere or LLM calls (all 30 queries were in the embedding cache, and the run
+refused to build either client). The same runner with both legs reproduced
+`recheck_20261210_194919`'s rrf run exactly (30 of 30 fused lists). Its `per_question.md` also
+has that recheck's rrf and rerank columns. The held-out set has the same two runs; results and
+what they show are in `../heldout/runs/README.md`.

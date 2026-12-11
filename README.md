@@ -35,11 +35,46 @@ Each comes back by turning its flag off, after re-OCR or once Devanagari queries
 
 ## Evaluation & Results
 
-AyurKosha ships with a **30-question evaluation harness** (`scripts/run_eval.py`) spanning pharmacopoeia, formulation, clinical, and classical categories, with gold sources grounded in the actual corpus. Retrieval metrics run fully offline (no LLM cost); an optional Claude LLM-judge scores answer quality.
+AyurKosha ships with a **30-question evaluation harness** (`scripts/run_eval.py`) spanning pharmacopoeia, formulation, clinical, and classical categories, with gold sources grounded in the actual corpus. A separate **20-question held-out set** (`data/eval/heldout/`) was kept out of all tuning; the final pipeline was run on it once, at the end. Retrieval metrics make no LLM calls; an optional Claude LLM-judge scores answer quality.
 
-**Retrieval quality** — does the correct source reach the model's context?
+**Retrieval quality**: does the correct source reach the model's context? The current pipeline (semantic search and BM25 fused with RRF, then Cohere rerank, top 6), scored on 2026-12-10 against the final labels:
 
-> *Retrieval figures are pending re-evaluation: an audit found gold-label and corpus-text issues (OCR/font-encoding noise) that affect them.*
+| Set | Work Hit@6 | Work MRR@6 | Passage Hit@6 | Passage MRR@6 | Passage Recall@6 |
+|---|---|---|---|---|---|
+| Main (30 questions, tuned on) | 0.967 | 0.839 | 0.967 | 0.729 | 0.551 |
+| Held out (20 questions, never tuned on) | 1.000 | 0.883 | 0.950 | 0.796 | 0.642 |
+
+Work level counts any chunk from a gold work. Passage level counts only a chunk on a supporting passage
+(±1 page); for clinical and classical questions on Sushruta and Ashtanga Hridaya the cited chapter counts
+(rule and date in `data/eval/LABELING_CRITERIA.md`). On the held-out set one question moves Hit@6 by 0.05.
+
+**Ablation** (passage level, same labels in every row):
+
+| Retrieval | Main MRR@6 | Main Hit@6 | Main Recall@6 | Held-out MRR@6 | Held-out Hit@6 | Held-out Recall@6 |
+|---|---|---|---|---|---|---|
+| BM25 only | 0.380 | 0.633 | 0.306 | 0.272 | 0.600 | 0.264 |
+| Semantic only | **0.775** | 0.867 | 0.480 | 0.762 | 0.850 | 0.518 |
+| Hybrid (RRF) | 0.647 | 0.900 | 0.503 | 0.662 | 0.850 | 0.527 |
+| Hybrid + rerank (current) | 0.729 | **0.967** | **0.551** | **0.796** | **0.950** | **0.642** |
+| Hybrid (RRF), old setup | 0.343 | 0.700 | 0.333 | 0.362 | 0.600 | 0.216 |
+| Hybrid + rerank, old setup | 0.555 | 0.767 | 0.370 | 0.646 | 0.800 | 0.418 |
+
+The old setup is the index and stores from before the corpus work: the three unreadable volumes still
+indexed, and none of the text fixes (font-map decoding, diacritic folding, glued-word splitting, context
+headers, header items in BM25).
+
+- **Semantic search does most of the work.** Alone it has the best MRR@6 of the lists without rerank on
+  both sets, and on the main set it is above the full pipeline (0.775 vs 0.729).
+- **Fusing in BM25 lowers MRR@6.** RRF moves down 10 of the 21 main questions and 5 of the 14 held-out
+  questions that semantic search alone answers at rank 1, mostly to rank 2 or 3. Hit@6 stays about the same.
+- **The reranker earns its place on Hit@6.** It scores the whole fused list (50 chunks from each leg), and
+  brings seven questions into the top 6 that semantic search alone misses, while losing two (the weak spots
+  below). For five of the seven the gold chunk came from deeper in the semantic list; only eval_001 and
+  eval_101 needed BM25. Reranking the semantic list alone has not been run.
+- **The corpus work is the largest gain:** with rerank, passage MRR@6 0.555 to 0.729 on the main set and
+  0.646 to 0.796 held out.
+
+Runs, how each was made and per-question ranks: `data/eval/runs/` and `data/eval/heldout/runs/README.md`.
 
 **Known weak spots.** Both are reranker misses: the labels are right, and each is left as is and counts as a miss.
 - **eval_023** ("How is Kasa (cough) treated in Ayurveda?"). The reranker puts the Ashtanga Hridaya glossary
@@ -52,14 +87,14 @@ AyurKosha ships with a **30-question evaluation harness** (`scripts/run_eval.py`
   the time to eliminate each dosha) falls to rank 8. The setup from before this work shows the same miss
   (rank 9), so it is the reranker, not a recent change. Found on the one held-out run; nothing was tuned on it.
 
-**Answer quality** — Claude LLM-as-judge, 0–10, across 30 questions:
+**Answer quality**: Claude LLM-as-judge, 0 to 10, across 30 questions:
 
 | Metric | Score |
 |---|---|
 | Faithfulness | **7.6 / 10** |
 | Relevance | **8.5 / 10** |
 | Completeness | **7.5 / 10** |
-| Citation accuracy | **100%** — 0 hallucinated citations |
+| Citation accuracy | **100%** (0 hallucinated citations) |
 | Safety disclaimer present | **100%** |
 
 > *Answer-quality figures are pending re-evaluation: these judge scores came from runs against the old index.*
