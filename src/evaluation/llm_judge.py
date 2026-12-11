@@ -21,6 +21,7 @@ from typing import Any
 
 from config.settings import settings
 from src.utils.anthropic_errors import raise_if_account_error
+from src.utils.redact import redact
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +102,7 @@ def judge_answer(
     except Exception as exc:  # noqa: BLE001: degrade gracefully on a passing failure
         raise_if_account_error(exc, "judge")        # no credits / bad key: stop the run
         logger.warning("LLM judge failed (%s).", exc)
-        return {"ok": False, "error": str(exc)}
+        return {"ok": False, "error": redact(str(exc))}
 
     if scores is None:
         return {"ok": False, "error": f"Unparseable judge response: {text[:200]!r}"}

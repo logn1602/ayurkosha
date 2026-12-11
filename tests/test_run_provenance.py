@@ -285,3 +285,23 @@ def test_cli_resume_rejects_retrievers(run, capsys):
     with pytest.raises(SystemExit):
         _cli().main(["--resume", payload["saved_to"], "--retrievers", "bm25"])
     assert "--retrievers" in capsys.readouterr().err
+
+
+# ── secrets never reach the run's files ───────────────────────────────
+
+def test_a_key_in_an_error_message_is_redacted_everywhere_the_run_writes(run, monkeypatch):
+    fake_key = "Fk3" + "Q" * 18 + "z" * 18 + "9"                  # Cohere-shaped, assembled at runtime
+    monkeypatch.setattr(settings, "cohere_api_key", fake_key)
+    run.client.errors["question 1"] = [_rate_limit()]
+    run.client.errors["question 2"] = [ValueError(f"status_code: 401, invalid api token {fake_key}, "
+                                                  f"request headers {{'Authorization': 'Bearer {fake_key}'}}")]
+    payload = run()
+    files = [Path(payload["log_file"]), Path(payload["trace_file"]), Path(payload["saved_to"])]
+    for f in files:
+        text = f.read_text(encoding="utf-8")
+        assert fake_key not in text, f.name
+        assert "[REDACTED]" in text, f.name
+    meta, _ = _header(payload)
+    assert meta["rerank_skipped_questions"][0]["error"] == (
+        "ValueError: status_code: 401, invalid api token [REDACTED], "
+        "request headers {'Authorization': 'Bearer [REDACTED]'}")
