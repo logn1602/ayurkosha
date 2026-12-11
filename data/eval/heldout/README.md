@@ -11,6 +11,10 @@ and the label build scripts read `../eval_dataset.json` only, except
 check after the improvements are tuned on the main 30, so it should be run once, at
 the end. Tuning against it makes it one more dev set.
 
+**Run once on 2026-12-10** with the final pipeline (rrf and rerank), and with rrf on the
+setup from before this work. Results and how each run was made: `runs/README.md`. Any
+change tuned on these results would make the set one more dev set.
+
 Status: reviewed. The rows were proposed in 826f504 and confirmed by logn1602 on
 2026-12-09, with the changes listed under "Review decisions" in `heldout_review.md`.
 That file also has the evidence for each row and the works considered and rejected.
