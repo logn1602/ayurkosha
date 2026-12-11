@@ -5,14 +5,22 @@ One folder per comparison phase, written by `scripts/run_comparison.py --phase <
 | File | What it holds |
 |---|---|
 | `eval_<ts>_<config>.json` | the run's per-question metrics and summary |
-| `eval_<ts>_<config>.jsonl` | the **retrieval trace**: a run header (config, index, the query settings, what the stores hold as read from the data: source files, how the BM25 store was built, Pinecone vector count; retrieval params, labels file + sha256, timestamp, summary), then one line per question with the ranked candidates at each stage (`fused`, `rerank`, `mmr`): chunk id, work, source, page, stage score |
+| `eval_<ts>_<config>.jsonl` | the **retrieval trace**: a run header (config, `retrievers` (the legs fused, e.g. `["semantic", "bm25"]`), index, the query settings, what the stores hold as read from the data: source files, how the BM25 store was built, Pinecone vector count; retrieval params, labels file + sha256, timestamp, `rerank_skipped_questions` (each question scored on the unranked list, with the reason: cap hit, timeout, rate limited or API error; the requests sent; the error), `rerank_skips_resolved` (earlier skips a resume fixed, with when), summary), then one line per question with the ranked candidates at each stage (`fused`, `rerank`, `mmr`): chunk id, work, source, page, stage score, and `rerank_skip` when it skipped |
+| `eval_<ts>_<config>.log` | the **run log** (runs from 2026-12-10 on): every warning from any library, every retry, every skipped rerank, retries that later succeeded, one line per Cohere rerank and embed request and per question, and the rerank requests sent; a resume appends to it |
 | `per_question.md` | summary table with Hit@6, Recall@6, **MRR@6** at **work level** (lenient: any chunk of a gold work) and **passage level** (strict: a chunk on one of the row's `gold_passages`, or ±1 page of one in the same file; no ±1 for the Formulary), plus work-level MRR@15 (n/a for rerank_mmr); then the rank of the first hit per question and config at each level, with `+`/`-`/`=` where rerank helps or hurts |
 | `comparison.json` | the phase's summaries (rescored against the labels at run time) |
 
-Both files are written as the run goes, one question at a time. If a phase stops (Cohere quota, Claude credits or billing, network, Ctrl-C),
+The results and trace are written as the run goes, one question at a time. If a phase stops (Cohere quota, Claude credits or billing, network, Ctrl-C),
 `python scripts/run_comparison.py --phase <phase> --resume` shows what is left and what it will cost, and
 adding `--run` continues it in the same folder: finished runs are kept and a stopped run picks up at its
 next question. Only VALID runs go into `per_question.md` and `comparison.json`.
+
+Headers written before 2026-12-10 had no `retrievers` field. It was backfilled into every
+committed trace with `scripts/backfill_retrievers.py`, from the trace itself: each fused
+candidate records which retrievers returned it, so a leg that never shows up was never called.
+Those headers also carry `"retrievers_backfilled": "2026-12-10"`. Only line 1 of each trace
+changed, and rescoring every folder gives the same tables as before. Older runs have no log file
+and no skip records; none of the committed runs has a skipped question left.
 
 Commit each folder once its phase has finished (it then has `comparison.json`). The traces make a run independent of the index and stores it ran
 on: `scripts/rescore.py` recomputes Hit@6, Recall@6 and MRR@6 at both levels, and MRR@15, against
