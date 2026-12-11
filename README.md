@@ -41,6 +41,12 @@ AyurKosha ships with a **30-question evaluation harness** (`scripts/run_eval.py`
 
 > *Retrieval figures are pending re-evaluation: an audit found gold-label and corpus-text issues (OCR/font-encoding noise) that affect them.*
 
+**Known limitation: eval_023** ("How is Kasa (cough) treated in Ayurveda?"). The reranker puts the Ashtanga
+Hridaya glossary entry for Kasa ("Sudden, noisy expulsion of air from the lungs... may be suppressed by soothing
+liquids or drugs") first, and the Sushruta chapter on Kasa (Uttaratantra 52) at rank 11, outside the top 6.
+Before reranking (rrf) that chapter is at rank 3. The labels are right: the reranker prefers a short
+definition to the treatment chapter. This is left as is and counts as a miss.
+
 **Answer quality** — Claude LLM-as-judge, 0–10, across 30 questions:
 
 | Metric | Score |
