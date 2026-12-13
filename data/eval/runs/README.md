@@ -52,3 +52,24 @@ succeeded); the other 29 questions are unchanged. Its `per_question.md` also has
 single-retriever runs and `recheck_20261210_194919`'s rrf and rerank. The rule fixed before
 the run, the held-out run and the outcome (main set passes, held-out does not confirm, BM25
 stays) are in `../heldout/runs/README.md`.
+
+## Synonym cleanup
+
+`synonym_cleanup_20261212_234432` checks the 2026-12-12 herb synonym edit with rrf (no
+Cohere or LLM calls; queries cached). Thirteen generic words were removed from the herb
+synonym file (Tikta, Agni, Arishta, Sthira and others; Vishwa from Ativisha only), and
+the BM25 index was rebuilt offline. A synonym edit is meant to leave retrieval as it was,
+but BM25 adds each chunk's synonyms at index time, so 2,205 chunks got different tokens and
+scores shifted for every query.
+
+- `before`: the live index before the edit.
+- `after_krishna_removed`: a first version that also removed Krishna from Pippali and
+  Maricha. eval_003 (Pippali) slipped from passage rank 1 to 2 and passage MRR@6 fell
+  from 0.647 to 0.632. The Pharmacopoeia lists Kṛṣṇā under both plants, so it went back.
+- `after`: the version merged. Krishna stays for BM25 but doesn't start a safety lookup.
+
+Final result on this set: passage MRR@6 0.647 to 0.648, Hit@6 unchanged (work 1.0,
+passage 0.90). eval_024 rises (work 3 to 2, passage 5 to 4). eval_029 keeps rank 1 but
+covers 5 of its 33 supporting passages in the top 6 instead of 6. 15 of the 50 questions
+across both sets have a different top 6, mostly order swaps. The held-out result and the
+decision are in `../heldout/runs/README.md`. `per_question.md` has all three runs.

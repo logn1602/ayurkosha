@@ -51,6 +51,13 @@ _RASA_SHASTRA_KEYWORDS = ("rasa shastra", "bhasma", "parad", "mercury")
 # Minimum length for a herb-name variant to be used as a match trigger — short
 # variants ("Bel", "Ela") produce too many false positives.
 _MIN_VARIANT_LEN = 4
+# Herb names that are also common words in this corpus: Kushtha (skin disease),
+# Twak (skin), Vasa (fat), Bala (strength), Amla (sour taste), Pathya
+# (wholesome diet), Krishna (black; a name of both Pippali and Maricha). They
+# stay in the synonym file for BM25, but on their own they don't start a safety
+# lookup; the herb is still found through its other names (Saussurea lappa,
+# Cinnamon, Vasaka, Sida cordifolia, Amalaki, Haritaki, Piper longum, Piper nigrum).
+_NOT_TRIGGER_NAMES = ("Kushtha", "Twak", "Vasa", "Bala", "Amla", "Pathya", "Krishna")
 # Cap on herbs looked up per answer, and on note length, to keep the safety
 # section tight and the Cohere cost bounded.
 _MAX_HERBS_LOOKED_UP = 6
@@ -80,8 +87,9 @@ def _load_herb_entries() -> list[dict[str, Any]]:
     ``variants`` is every name, in its spelling-insensitive ``_match_form``,
     for sentence-level relevance; ``match_variants`` is the subset whose name
     is long enough (>= _MIN_VARIANT_LEN) to use as a whole-word trigger when
-    scanning an answer. Grouping by plant here is what collapses the old
-    "30 entries for ~6 herbs" explosion.
+    scanning an answer, minus the common words in _NOT_TRIGGER_NAMES.
+    Grouping by plant here is what collapses the old "30 entries for ~6
+    herbs" explosion.
     """
     global _herb_entries
     if _herb_entries is not None:
@@ -101,6 +109,7 @@ def _load_herb_entries() -> list[dict[str, Any]]:
         _herb_entries = []
         return _herb_entries
 
+    not_trigger = {_match_form(n) for n in _NOT_TRIGGER_NAMES}
     entries: list[dict[str, Any]] = []
     for key, entry in data.items():
         if not isinstance(entry, dict):
@@ -117,7 +126,8 @@ def _load_herb_entries() -> list[dict[str, Any]]:
         display = sanskrit[0] if sanskrit else key.replace("_", " ").title()
         forms = {n: _match_form(n) for n in names}
         variants = {f for f in forms.values() if f}
-        match_variants = {f for n, f in forms.items() if f and len(n) >= _MIN_VARIANT_LEN}
+        match_variants = {f for n, f in forms.items()
+                          if f and len(n) >= _MIN_VARIANT_LEN and f not in not_trigger}
         entries.append({
             "display": display,
             "variants": frozenset(variants),
@@ -132,7 +142,7 @@ def mentioned_herb_entries(answer: str) -> list[dict[str, Any]]:
     """Herb entries (one per plant) named in the answer, in any spelling.
 
     Whole-word: a name must match a full run of words in the answer's
-    ``_match_form``, so "Amla" is found but "Amlapitta" is not.
+    ``_match_form``, so "Haritaki" is found but "Haritakyadi" is not.
     """
     padded = f" {_match_form(answer)} "
     return [e for e in _load_herb_entries()
