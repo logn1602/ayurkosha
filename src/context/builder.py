@@ -18,7 +18,8 @@ from typing import Any
 _SEPARATOR = "\n---\n"
 
 
-def _document_label(meta: dict[str, Any]) -> str:
+def document_label(meta: dict[str, Any]) -> str:
+    """A chunk's document name, as shown in citations (also used by safety.py)."""
     return meta.get("citation") or meta.get("text_name") or meta.get("source") or "Unknown"
 
 
@@ -45,7 +46,7 @@ def build_context(chunks: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any
 
     for i, chunk in enumerate(chunks, start=1):
         meta = chunk.get("metadata", {})
-        document = _document_label(meta)
+        document = document_label(meta)
         page = meta.get("page")
         heading = _section_label(meta)
 

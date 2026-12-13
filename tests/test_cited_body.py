@@ -364,6 +364,47 @@ def test_query_pipeline_reports_what_was_taken_out(fake_llm, no_safety_lookup, m
     assert _uncited_prose(_body(resp.answer)) == []
 
 
+def _lines_without_a_source(final):
+    """Prose lines of a final answer that show no source.
+
+    Body lines need a 【N】; lines under the General guidance heading are
+    labeled by it; Safety Notes lines end with "(document, p. N)" or the
+    standard-warning label; the disclaimer is AyurKosha's closing statement.
+    """
+    out, section = [], "body"
+    for line in final.splitlines():
+        s = line.strip()
+        if s == GENERAL_GUIDANCE_HEADING:
+            section = "guidance"
+            continue
+        if s == "Safety Notes:":
+            section = "safety"
+            continue
+        if not s or s.startswith("|") or s == _PRACTITIONER_DISCLAIMER or re.fullmatch(r"\*\*[^*]+\*\*:?", s):
+            continue
+        if section == "body" and not re.search(r"【\d+】", s):
+            out.append(s)
+        elif section == "safety" and not re.search(r"\((?:[^()]+, p\. \d+|standard AyurKosha warning[^()]*)\)$", s):
+            out.append(s)
+    return out
+
+
+@pytest.mark.parametrize("response", [RESPONSE_INLINE_CAUTION, RESPONSE_COMPLIANT])
+def test_every_line_of_the_final_answer_shows_its_source(fake_llm, monkeypatch, response):
+    from src.retrieval import semantic
+
+    monkeypatch.setattr(semantic, "semantic_search", lambda *a, **k: [{
+        "text": "Aśvagandhā is contraindicated in pregnancy.",
+        "metadata": {"citation": "Ayurvedic Pharmacopoeia of India", "page": 41.0}}])
+    fake_llm(response)
+    raw = generator.generate_answer("What are the Rasa, Guna, Virya, and Vipaka of Ashwagandha?", "ctx")
+    final = apply_safety_checks(enforce_cited_body(verify_citations(raw, _sources(1))["answer"])["answer"],
+                                _sources(1))
+
+    assert "(Ayurvedic Pharmacopoeia of India, p. 41)" in final
+    assert _lines_without_a_source(final) == []
+
+
 # ── the answer from the 2026-12-12 demo run ──────────────────────────
 # The model's raw answer to the Ashwagandha question with the new prompt (two
 # dashes rewritten). Every sentence is cited, so nothing should change except
