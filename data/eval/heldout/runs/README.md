@@ -10,6 +10,8 @@ the first run: the chapter rule and the eval_119 header fix were applied first.
 | `before_setup_20261210_205317` | the setup before this work: index ayurkosha and the stores from `data/cache/backup_20261210_022559/`, every new text flag off | rrf, rerank | 20 reranks (queries cached) |
 | `single_retriever_20261210_211223` | current | semantic_only, bm25_only | none (queries cached) |
 | `semantic_rerank_20261210_212743` | current, BM25 left out, semantic top 100 | semantic_rerank | 20 reranks (queries cached) |
+| `synonym_cleanup_20261212_234432` | before and after the 2026-12-12 herb synonym edit and BM25 rebuild | rrf | none (queries cached) |
+| `rerank_recheck_20261213_145005` | current, after the synonym edit | rerank, bm25_only, semantic_only | 21 rerank requests (queries cached) |
 
 The old-setup folder was run in one Python process that set the old flags, opened a
 read-only handle to the old index and loaded the old stores from the backup; `.env`,
@@ -114,3 +116,17 @@ lost the Nimba names it got through "Arishta" and, now shorter, edges past the g
 Pharmacopoeia page (fused scores 0.0308 vs 0.0306). Restoring Krishna made no difference
 here. No question drops out of the top 6, but passage MRR falls, so the edit does not pass
 the rule; it was merged anyway on 2026-12-13 as a data fix, by the user's decision.
+
+## Rerank recheck
+
+`rerank_recheck_20261213_145005` holds the held-out runs of the 2026-12-13 recheck (setup
+in `../../runs/README.md`). The rerank run was capped at 20 requests. Its first request was
+rate limited (it followed the main set's 30) and the retry counted against the cap, so
+eval_120 was left unranked and the run INVALID. It was resumed in place for eval_120 only
+(1 more request, which succeeded) and is now VALID; the trace header lists the resolved
+skip under `rerank_skips_resolved`.
+
+Rerank is unchanged: passage MRR@6 0.796, Hit@6 0.950, the same first-hit rank for every
+question (eval_120 still at 8). Semantic only is unchanged. BM25 only goes from MRR@6 0.272
+to 0.283 and Hit@6 0.600 to 0.650: eval_102 enters the top 6 (8 to 5) and eval_104 moves
+from 6 to 5.

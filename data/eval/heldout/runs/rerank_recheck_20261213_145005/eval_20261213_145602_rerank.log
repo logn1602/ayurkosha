@@ -1,0 +1,59 @@
+2026-12-13 14:56:02,268 INFO src.evaluation.run_eval: Run started: eval_20261213_145602_rerank.json (config rerank, pipeline rerank, retrievers semantic+bm25, rerank cap 20).
+2026-12-13 14:56:02,268 INFO src.evaluation.run_eval: Evaluating 20 questions (mode=retrieval, pipeline=rerank, k=6, judge=False, hyde=False).
+2026-12-13 14:56:02,328 INFO src.ingestion.embedder: Embedding cache enabled (553 entries) at ~/code/projects/ayurkosha/data/cache/embedding_cache.json.
+2026-12-13 14:56:02,328 INFO src.evaluation.run_eval: Question eval_101 (1 of 20 this session).
+2026-12-13 14:56:02,398 INFO src.ingestion.pinecone_store: Pinecone index 'ayurkosha-v2' already exists.
+2026-12-13 14:56:02,998 WARNING src.reranking.cohere_rerank: Cohere rerank rate-limited (attempt 1/6); retrying in 6.0s.
+2026-12-13 14:56:09,313 INFO src.reranking.cohere_rerank: Cohere rerank: 100 candidates -> top 15.
+2026-12-13 14:56:09,313 INFO src.reranking.cohere_rerank: Cohere rerank succeeded on attempt 2/6.
+2026-12-13 14:56:09,316 INFO src.evaluation.run_eval: Question eval_102 (2 of 20 this session).
+2026-12-13 14:56:15,297 INFO src.reranking.cohere_rerank: Cohere rerank: 90 candidates -> top 15.
+2026-12-13 14:56:15,300 INFO src.evaluation.run_eval: Question eval_103 (3 of 20 this session).
+2026-12-13 14:56:21,331 INFO src.reranking.cohere_rerank: Cohere rerank: 89 candidates -> top 15.
+2026-12-13 14:56:21,334 INFO src.evaluation.run_eval: Question eval_104 (4 of 20 this session).
+2026-12-13 14:56:27,355 INFO src.reranking.cohere_rerank: Cohere rerank: 97 candidates -> top 15.
+2026-12-13 14:56:27,358 INFO src.evaluation.run_eval: Question eval_105 (5 of 20 this session).
+2026-12-13 14:56:33,384 INFO src.reranking.cohere_rerank: Cohere rerank: 87 candidates -> top 15.
+2026-12-13 14:56:33,387 INFO src.evaluation.run_eval: Question eval_106 (6 of 20 this session).
+2026-12-13 14:56:39,414 INFO src.reranking.cohere_rerank: Cohere rerank: 99 candidates -> top 15.
+2026-12-13 14:56:39,417 INFO src.evaluation.run_eval: Question eval_107 (7 of 20 this session).
+2026-12-13 14:56:45,380 INFO src.reranking.cohere_rerank: Cohere rerank: 98 candidates -> top 15.
+2026-12-13 14:56:45,383 INFO src.evaluation.run_eval: Question eval_108 (8 of 20 this session).
+2026-12-13 14:56:51,323 INFO src.reranking.cohere_rerank: Cohere rerank: 96 candidates -> top 15.
+2026-12-13 14:56:51,326 INFO src.evaluation.run_eval: Question eval_109 (9 of 20 this session).
+2026-12-13 14:56:57,391 INFO src.reranking.cohere_rerank: Cohere rerank: 100 candidates -> top 15.
+2026-12-13 14:56:57,393 INFO src.evaluation.run_eval: Question eval_110 (10 of 20 this session).
+2026-12-13 14:57:03,323 INFO src.reranking.cohere_rerank: Cohere rerank: 96 candidates -> top 15.
+2026-12-13 14:57:03,326 INFO src.evaluation.run_eval: Question eval_111 (11 of 20 this session).
+2026-12-13 14:57:09,339 INFO src.reranking.cohere_rerank: Cohere rerank: 95 candidates -> top 15.
+2026-12-13 14:57:09,342 INFO src.evaluation.run_eval: Question eval_112 (12 of 20 this session).
+2026-12-13 14:57:15,340 INFO src.reranking.cohere_rerank: Cohere rerank: 94 candidates -> top 15.
+2026-12-13 14:57:15,343 INFO src.evaluation.run_eval: Question eval_113 (13 of 20 this session).
+2026-12-13 14:57:21,355 INFO src.reranking.cohere_rerank: Cohere rerank: 95 candidates -> top 15.
+2026-12-13 14:57:21,358 INFO src.evaluation.run_eval: Question eval_114 (14 of 20 this session).
+2026-12-13 14:57:27,383 INFO src.reranking.cohere_rerank: Cohere rerank: 92 candidates -> top 15.
+2026-12-13 14:57:27,386 INFO src.evaluation.run_eval: Question eval_115 (15 of 20 this session).
+2026-12-13 14:57:33,416 INFO src.reranking.cohere_rerank: Cohere rerank: 93 candidates -> top 15.
+2026-12-13 14:57:33,420 INFO src.evaluation.run_eval: Question eval_116 (16 of 20 this session).
+2026-12-13 14:57:39,399 INFO src.reranking.cohere_rerank: Cohere rerank: 75 candidates -> top 15.
+2026-12-13 14:57:39,402 INFO src.evaluation.run_eval: Question eval_117 (17 of 20 this session).
+2026-12-13 14:57:45,384 INFO src.reranking.cohere_rerank: Cohere rerank: 86 candidates -> top 15.
+2026-12-13 14:57:45,387 INFO src.evaluation.run_eval: Question eval_118 (18 of 20 this session).
+2026-12-13 14:57:51,400 INFO src.reranking.cohere_rerank: Cohere rerank: 74 candidates -> top 15.
+2026-12-13 14:57:51,403 INFO src.evaluation.run_eval: Question eval_119 (19 of 20 this session).
+2026-12-13 14:57:57,373 INFO src.reranking.cohere_rerank: Cohere rerank: 92 candidates -> top 15.
+2026-12-13 14:57:57,377 INFO src.evaluation.run_eval: Question eval_120 (20 of 20 this session).
+2026-12-13 14:57:57,520 WARNING src.reranking.cohere_rerank: Rerank SKIPPED: the cap of 20 rerank call(s) is reached; not calling Cohere, returning unranked top 15.
+2026-12-13 14:57:57,520 WARNING src.evaluation.run_eval: eval_120: rerank skipped (cap hit, 0 request(s) sent): scored on the unranked list.
+2026-12-13 14:57:57,528 INFO src.evaluation.run_eval: Rerank requests sent this session: 20.
+2026-12-13 14:57:57,528 WARNING src.evaluation.run_eval: 1/20 question(s) skipped rerank; run is INVALID (eval_120: cap hit).
+2026-12-13 14:57:57,528 INFO src.evaluation.run_eval: Saved eval results to data/eval/heldout/runs/rerank_recheck_20261213_145005/eval_20261213_145602_rerank.json (trace eval_20261213_145602_rerank.jsonl, log eval_20261213_145602_rerank.log)
+2026-12-13 15:12:17,421 INFO src.evaluation.run_eval: Run resumed: eval_20261213_145602_rerank.json (config rerank, pipeline rerank, retrievers semantic+bm25, rerank cap 1).
+2026-12-13 15:12:17,421 INFO src.evaluation.run_eval: Resuming eval_20261213_145602_rerank.json: 19 of 20 questions finished; running 1 (eval_120: rerank skipped).
+2026-12-13 15:12:17,421 INFO src.evaluation.run_eval: Evaluating 1 questions (mode=retrieval, pipeline=rerank, k=6, judge=False, hyde=False).
+2026-12-13 15:12:17,493 INFO src.ingestion.embedder: Embedding cache enabled (553 entries) at ~/code/projects/ayurkosha/data/cache/embedding_cache.json.
+2026-12-13 15:12:17,493 INFO src.evaluation.run_eval: Question eval_120 (1 of 1 this session).
+2026-12-13 15:12:17,575 INFO src.ingestion.pinecone_store: Pinecone index 'ayurkosha-v2' already exists.
+2026-12-13 15:12:18,506 INFO src.reranking.cohere_rerank: Cohere rerank: 92 candidates -> top 15.
+2026-12-13 15:12:18,522 INFO src.evaluation.run_eval: Rerank requests sent this session: 1.
+2026-12-13 15:12:18,522 INFO src.evaluation.run_eval: Saved eval results to data/eval/heldout/runs/rerank_recheck_20261213_145005/eval_20261213_145602_rerank.json (trace eval_20261213_145602_rerank.jsonl, log eval_20261213_145602_rerank.log)
