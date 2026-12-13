@@ -1,0 +1,36 @@
+2026-12-12 23:44:34,364 INFO src.evaluation.run_eval: Run started: eval_20261212_234434_rrf.json (config rrf, pipeline rrf, retrievers semantic+bm25, rerank cap none).
+2026-12-12 23:44:34,364 INFO src.evaluation.run_eval: Evaluating 30 questions (mode=retrieval, pipeline=rrf, k=6, judge=False, hyde=False).
+2026-12-12 23:44:34,431 INFO src.ingestion.embedder: Embedding cache enabled (553 entries) at ~/code/projects/ayurkosha/data/cache/embedding_cache.json.
+2026-12-12 23:44:34,431 INFO src.evaluation.run_eval: Question eval_001 (1 of 30 this session).
+2026-12-12 23:44:34,511 INFO src.ingestion.pinecone_store: Pinecone index 'ayurkosha-v2' already exists.
+2026-12-12 23:44:34,909 INFO src.evaluation.run_eval: Question eval_002 (2 of 30 this session).
+2026-12-12 23:44:35,032 INFO src.evaluation.run_eval: Question eval_003 (3 of 30 this session).
+2026-12-12 23:44:35,141 INFO src.evaluation.run_eval: Question eval_004 (4 of 30 this session).
+2026-12-12 23:44:35,282 INFO src.evaluation.run_eval: Question eval_005 (5 of 30 this session).
+2026-12-12 23:44:35,564 INFO src.evaluation.run_eval: Question eval_006 (6 of 30 this session).
+2026-12-12 23:44:35,714 INFO src.evaluation.run_eval: Question eval_007 (7 of 30 this session).
+2026-12-12 23:44:35,899 INFO src.evaluation.run_eval: Question eval_008 (8 of 30 this session).
+2026-12-12 23:44:35,994 INFO src.evaluation.run_eval: Question eval_009 (9 of 30 this session).
+2026-12-12 23:44:36,129 INFO src.evaluation.run_eval: Question eval_010 (10 of 30 this session).
+2026-12-12 23:44:36,205 INFO src.evaluation.run_eval: Question eval_011 (11 of 30 this session).
+2026-12-12 23:44:36,412 INFO src.evaluation.run_eval: Question eval_012 (12 of 30 this session).
+2026-12-12 23:44:36,494 INFO src.evaluation.run_eval: Question eval_013 (13 of 30 this session).
+2026-12-12 23:44:36,568 INFO src.evaluation.run_eval: Question eval_014 (14 of 30 this session).
+2026-12-12 23:44:36,656 INFO src.evaluation.run_eval: Question eval_015 (15 of 30 this session).
+2026-12-12 23:44:36,765 INFO src.evaluation.run_eval: Question eval_016 (16 of 30 this session).
+2026-12-12 23:44:36,923 INFO src.evaluation.run_eval: Question eval_017 (17 of 30 this session).
+2026-12-12 23:44:37,097 INFO src.evaluation.run_eval: Question eval_018 (18 of 30 this session).
+2026-12-12 23:44:37,226 INFO src.evaluation.run_eval: Question eval_019 (19 of 30 this session).
+2026-12-12 23:44:37,324 INFO src.evaluation.run_eval: Question eval_020 (20 of 30 this session).
+2026-12-12 23:44:37,459 INFO src.evaluation.run_eval: Question eval_021 (21 of 30 this session).
+2026-12-12 23:44:37,541 INFO src.evaluation.run_eval: Question eval_022 (22 of 30 this session).
+2026-12-12 23:44:37,624 INFO src.evaluation.run_eval: Question eval_023 (23 of 30 this session).
+2026-12-12 23:44:37,706 INFO src.evaluation.run_eval: Question eval_024 (24 of 30 this session).
+2026-12-12 23:44:37,809 INFO src.evaluation.run_eval: Question eval_025 (25 of 30 this session).
+2026-12-12 23:44:38,014 INFO src.evaluation.run_eval: Question eval_026 (26 of 30 this session).
+2026-12-12 23:44:38,090 INFO src.evaluation.run_eval: Question eval_027 (27 of 30 this session).
+2026-12-12 23:44:38,206 INFO src.evaluation.run_eval: Question eval_028 (28 of 30 this session).
+2026-12-12 23:44:38,286 INFO src.evaluation.run_eval: Question eval_029 (29 of 30 this session).
+2026-12-12 23:44:38,362 INFO src.evaluation.run_eval: Question eval_030 (30 of 30 this session).
+2026-12-12 23:44:38,500 INFO src.evaluation.run_eval: Rerank requests sent this session: 0.
+2026-12-12 23:44:38,500 INFO src.evaluation.run_eval: Saved eval results to data/eval/runs/synonym_cleanup_20261212_234432/before/eval_20261212_234434_rrf.json (trace eval_20261212_234434_rrf.jsonl, log eval_20261212_234434_rrf.log)
