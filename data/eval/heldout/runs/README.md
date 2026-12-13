@@ -103,3 +103,14 @@ Main-set rows are the committed `before`, `recheck`, `single_retriever` and
 - **Chapter rule:** of the five held-out rows it changed (eval_116 to 120), it decides
   one result: eval_120 under rrf (rank 15 under page-level gold, 1 under chapter gold).
   Under rerank no held-out result changes.
+
+## Synonym cleanup
+
+`synonym_cleanup_20261212_234432` holds the held-out rrf runs for the 2026-12-12 herb
+synonym edit (setup and main-set result in `../../runs/README.md`). Passage MRR@6 goes
+from 0.662 to 0.637, Hit@6 unchanged (work 1.0, passage 0.85). The one change is eval_103
+(Arjuna), rank 1 to 2 at work and passage level. A Sushruta index page (vol. 3, p. 441)
+lost the Nimba names it got through "Arishta" and, now shorter, edges past the gold
+Pharmacopoeia page (fused scores 0.0308 vs 0.0306). Restoring Krishna made no difference
+here. No question drops out of the top 6, but passage MRR falls, so the edit does not pass
+the rule; it was merged anyway on 2026-12-13 as a data fix, by the user's decision.
