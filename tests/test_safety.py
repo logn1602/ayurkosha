@@ -216,6 +216,7 @@ def _looked_up(monkeypatch, answer):
     ("Kushtha (Saussurea lappa) root is used for Kasa 【1】.", "Kushtha"),
     ("Kuṣṭha root (Saussurea costus) is Ushna 【1】.", "Kushtha"),
     ("Costus root is applied as a paste 【1】.", "Kushtha"),
+    ("Kushta (Kuth) root is used in Kasa 【1】.", "Kushtha"),
     ("Twak (Cinnamomum zeylanicum) bark is Katu and Ushna 【1】.", "Twak"),
     ("Tvak, the bark of Cinnamomum verum, is used in Trijataka 【1】.", "Twak"),
     ("Cinnamon bark is a common spice 【1】.", "Twak"),
@@ -231,6 +232,9 @@ def _looked_up(monkeypatch, answer):
     ("Maricha (Piper nigrum) is Tikshna 【1】.", "Maricha"),
     ("Krishna, that is black pepper, is Ushna 【1】.", "Maricha"),
     ("Marica is one of the three pungents of Trikatu 【1】.", "Maricha"),
+    ("Chitraka (Plumbago zeylanica) root is Dipana 【1】.", "Chitraka"),
+    ("Vahni, that is Citraka, is Ushna and Tikshna 【1】.", "Chitraka"),
+    ("Ceylon leadwort root must be purified before use 【1】.", "Chitraka"),
 ])
 def test_herb_with_common_word_name_is_still_looked_up(monkeypatch, answer, display):
     assert display in find_mentioned_herbs(answer)
@@ -240,7 +244,7 @@ def test_herb_with_common_word_name_is_still_looked_up(monkeypatch, answer, disp
 @pytest.mark.parametrize("word", [
     "Tikta", "Krishna", "Kṛṣṇa", "Agni", "Krimighna", "Arishta", "Kshudra", "Sthira",
     "Deepani", "Shophaghni", "Deepya", "Jantunashana", "Vayastha", "Sulabha",
-    "Kushtha", "Twak", "Tvak", "Vasa", "Bala", "Amla", "Pathya",
+    "Kushtha", "Twak", "Tvak", "Vasa", "Bala", "Amla", "Pathya", "Kushta", "Kuṣṭa", "Vahni",
 ])
 def test_common_word_alone_starts_no_lookup(monkeypatch, word):
     answer = f"The text mentions {word} here 【1】."
@@ -257,6 +261,8 @@ def test_common_word_alone_starts_no_lookup(monkeypatch, word):
     "Amla rasa increases Pitta 【1】.",
     "Vasa (fat) is one of the four Snehas 【1】.",
     "It promotes Bala (strength) and Ojas 【1】.",
+    "Kushta roga is treated with Khadira 【1】.",
+    "Mandagni means the Vahni (digestive fire) is weak 【1】.",
 ])
 def test_common_word_in_context_names_no_herb(answer):
     assert find_mentioned_herbs(answer) == []
