@@ -51,13 +51,16 @@ _RASA_SHASTRA_KEYWORDS = ("rasa shastra", "bhasma", "parad", "mercury")
 # Minimum length for a herb-name variant to be used as a match trigger — short
 # variants ("Bel", "Ela") produce too many false positives.
 _MIN_VARIANT_LEN = 4
-# Herb names that are also common words in this corpus: Kushtha (skin disease),
-# Twak (skin), Vasa (fat), Bala (strength), Amla (sour taste), Pathya
-# (wholesome diet), Krishna (black; a name of both Pippali and Maricha). They
-# stay in the synonym file for BM25, but on their own they don't start a safety
-# lookup; the herb is still found through its other names (Saussurea lappa,
-# Cinnamon, Vasaka, Sida cordifolia, Amalaki, Haritaki, Piper longum, Piper nigrum).
-_NOT_TRIGGER_NAMES = ("Kushtha", "Twak", "Vasa", "Bala", "Amla", "Pathya", "Krishna")
+# Herb names that are also common words in this corpus: Kushtha and Kushta
+# (skin disease), Twak (skin), Vasa (fat), Bala (strength), Amla (sour taste),
+# Pathya (wholesome diet), Krishna (black; a name of both Pippali and Maricha),
+# Vahni (fire, often digestive fire; a name of Chitraka). They stay in the
+# synonym file for BM25, but on their own they don't start a safety lookup; the
+# herb is still found through its other names (Saussurea lappa, Cinnamon,
+# Vasaka, Sida cordifolia, Amalaki, Haritaki, Piper longum, Piper nigrum,
+# Chitraka).
+_NOT_TRIGGER_NAMES = ("Kushtha", "Kushta", "Twak", "Vasa", "Bala", "Amla", "Pathya",
+                      "Krishna", "Vahni")
 # Cap on herbs looked up per answer, and on note length, to keep the safety
 # section tight and the Cohere cost bounded.
 _MAX_HERBS_LOOKED_UP = 6

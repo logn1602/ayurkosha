@@ -37,7 +37,7 @@ Each comes back by turning its flag off, after re-OCR or once Devanagari queries
 
 Retrieval is scored on whether the right source reaches the 6 passages the model sees: the right book
 (work level) and the right page or chapter (passage level). Current pipeline (hybrid search, then Cohere
-rerank), scored on 2026-12-10:
+rerank), scored on 2026-12-13:
 
 | Set | Work Hit@6 | Work MRR@6 | Passage Hit@6 | Passage MRR@6 | Passage Recall@6 |
 |---|---|---|---|---|---|
@@ -46,13 +46,13 @@ rerank), scored on 2026-12-10:
 
 The held-out set was never tuned on and scores as well as the main set.
 
-**What each part adds** (passage level):
+**What each part adds** (passage level, 2026-12-13):
 
 | Retrieval | Main MRR@6 | Main Hit@6 | Held-out MRR@6 | Held-out Hit@6 |
 |---|---|---|---|---|
-| BM25 only | 0.380 | 0.633 | 0.272 | 0.600 |
+| BM25 only | 0.380 | 0.633 | 0.283 | 0.650 |
 | Semantic only | **0.775** | 0.867 | 0.762 | 0.850 |
-| Hybrid (semantic + BM25, RRF) | 0.647 | 0.900 | 0.662 | 0.850 |
+| Hybrid (semantic + BM25, RRF) | 0.648 | 0.900 | 0.637 | 0.850 |
 | Hybrid + rerank (current) | 0.729 | **0.967** | **0.796** | **0.950** |
 
 Semantic search does most of the work. BM25 catches exact-term lookups that semantic search misses, like
@@ -95,7 +95,7 @@ Rasa Shastra (mineral/metallic) preparations always trigger a supervision warnin
 **Known limitations.**
 
 - Whether an uncited sentence counts as a safety caution (moved to General guidance) or not (removed) is decided by keywords, so it's approximate.
-- Safety Notes start from the herb names in the answer. Some herb names are also common words in the texts (Kushtha, Twak, Vasa, Bala, Amla, Pathya, and Krishna, a name of both Pippali and Maricha), so they don't start a lookup on their own; the herb is found through another of its names, such as the Latin binomial the answers are asked to include.
+- Safety Notes start from the herb names in the answer. Some herb names are also common words in the texts, so they don't start a lookup on their own: Kushtha (also spelled Kushta), Twak, Vasa, Bala, Amla, Pathya, Krishna (Pippali and Maricha) and Vahni (Chitraka). The herb is found through another of its names, such as the Latin binomial the answers are asked to include.
 - "Madhuka" is listed as a Sanskrit name of Yashtimadhu (licorice), but the Pharmacopoeia also has a separate Madhūka monograph (*Madhuca indica*), so an answer about Madhūka can get a Yashtimadhu Safety Note.
 
 ## Demo

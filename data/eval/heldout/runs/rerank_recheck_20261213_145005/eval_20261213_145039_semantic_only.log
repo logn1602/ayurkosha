@@ -1,0 +1,26 @@
+2026-12-13 14:50:39,846 INFO src.evaluation.run_eval: Run started: eval_20261213_145039_semantic_only.json (config semantic_only, pipeline rrf, retrievers semantic, rerank cap none).
+2026-12-13 14:50:39,846 INFO src.evaluation.run_eval: Evaluating 20 questions (mode=retrieval, pipeline=rrf, k=6, judge=False, hyde=False).
+2026-12-13 14:50:39,904 INFO src.ingestion.embedder: Embedding cache enabled (553 entries) at ~/code/projects/ayurkosha/data/cache/embedding_cache.json.
+2026-12-13 14:50:39,904 INFO src.evaluation.run_eval: Question eval_101 (1 of 20 this session).
+2026-12-13 14:50:39,974 INFO src.ingestion.pinecone_store: Pinecone index 'ayurkosha-v2' already exists.
+2026-12-13 14:50:40,206 INFO src.evaluation.run_eval: Question eval_102 (2 of 20 this session).
+2026-12-13 14:50:40,333 INFO src.evaluation.run_eval: Question eval_103 (3 of 20 this session).
+2026-12-13 14:50:40,403 INFO src.evaluation.run_eval: Question eval_104 (4 of 20 this session).
+2026-12-13 14:50:40,462 INFO src.evaluation.run_eval: Question eval_105 (5 of 20 this session).
+2026-12-13 14:50:40,530 INFO src.evaluation.run_eval: Question eval_106 (6 of 20 this session).
+2026-12-13 14:50:40,593 INFO src.evaluation.run_eval: Question eval_107 (7 of 20 this session).
+2026-12-13 14:50:40,655 INFO src.evaluation.run_eval: Question eval_108 (8 of 20 this session).
+2026-12-13 14:50:40,720 INFO src.evaluation.run_eval: Question eval_109 (9 of 20 this session).
+2026-12-13 14:50:40,853 INFO src.evaluation.run_eval: Question eval_110 (10 of 20 this session).
+2026-12-13 14:50:40,916 INFO src.evaluation.run_eval: Question eval_111 (11 of 20 this session).
+2026-12-13 14:50:40,974 INFO src.evaluation.run_eval: Question eval_112 (12 of 20 this session).
+2026-12-13 14:50:41,039 INFO src.evaluation.run_eval: Question eval_113 (13 of 20 this session).
+2026-12-13 14:50:41,102 INFO src.evaluation.run_eval: Question eval_114 (14 of 20 this session).
+2026-12-13 14:50:41,155 INFO src.evaluation.run_eval: Question eval_115 (15 of 20 this session).
+2026-12-13 14:50:41,223 INFO src.evaluation.run_eval: Question eval_116 (16 of 20 this session).
+2026-12-13 14:50:41,332 INFO src.evaluation.run_eval: Question eval_117 (17 of 20 this session).
+2026-12-13 14:50:41,396 INFO src.evaluation.run_eval: Question eval_118 (18 of 20 this session).
+2026-12-13 14:50:41,460 INFO src.evaluation.run_eval: Question eval_119 (19 of 20 this session).
+2026-12-13 14:50:41,525 INFO src.evaluation.run_eval: Question eval_120 (20 of 20 this session).
+2026-12-13 14:50:41,612 INFO src.evaluation.run_eval: Rerank requests sent this session: 0.
+2026-12-13 14:50:41,612 INFO src.evaluation.run_eval: Saved eval results to data/eval/heldout/runs/rerank_recheck_20261213_145005/eval_20261213_145039_semantic_only.json (trace eval_20261213_145039_semantic_only.jsonl, log eval_20261213_145039_semantic_only.log)

@@ -73,3 +73,17 @@ passage 0.90). eval_024 rises (work 3 to 2, passage 5 to 4). eval_029 keeps rank
 covers 5 of its 33 supporting passages in the top 6 instead of 6. 15 of the 50 questions
 across both sets have a different top 6, mostly order swaps. The held-out result and the
 decision are in `../heldout/runs/README.md`. `per_question.md` has all three runs.
+
+## Rerank recheck
+
+`rerank_recheck_20261213_145005` reruns the scored pipelines after the synonym cleanup and
+its BM25 rebuild: rerank (30 reranks, queries cached, no retries), plus `bm25_only` and
+`semantic_only` (rrf with one leg left out, no Cohere or LLM calls). Building an embed or
+LLM client was blocked in every run. Its `per_question.md` also has the 2026-12-10
+single-retriever runs and `recheck_20261210_194919`'s rerank.
+
+Rerank is unchanged: passage MRR@6 0.729, Hit@6 0.967, the same first-hit rank for every
+question (eval_023 still at 11). The rerank pool changed, so eval_003 and eval_009 have a
+reordered top 6 with the same first hit. Semantic only is unchanged. BM25 only keeps MRR@6
+0.380 and Hit@6 0.633; passage Recall@6 goes from 0.306 to 0.289. The held-out runs are in
+`../heldout/runs/rerank_recheck_20261213_145005/`.

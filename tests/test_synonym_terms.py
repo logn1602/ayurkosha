@@ -30,17 +30,19 @@ Vata Pitta Kapha Agni Ama Ojas Arishta Dosha Dhatu Mala Srotas Rasa Virya Vipaka
 Krimighna Deepani Deepana Pachana Shophaghni Jantunashana Deepya Rasayana Balya
 Vrishya Medhya Grahi Bhedana Lekhana
 Krishna Shveta Rakta Kshudra Vayastha Sulabha Vishwa
-Kushtha Twak Vasa Bala Pathya
+Kushtha Kushta Twak Vasa Bala Pathya Vahni
 """.split()
 
 # Words above that are still a herb name, and the entries each may name.
 # All but "Vishwa" stay for BM25 but are excluded from safety triggers
-# (safety._NOT_TRIGGER_NAMES): six main names of their plant, and "Krishna",
-# which the Pharmacopoeia lists for both Pippali and Maricha. "Vishwa" is a
-# name of Shunthi in the corpus and stays a trigger for it.
+# (safety._NOT_TRIGGER_NAMES): six main names of their plant, the spelling
+# "Kushta", "Krishna", which the Pharmacopoeia lists for both Pippali and
+# Maricha, and "Vahni" (fire) for Chitraka. "Vishwa" is a name of Shunthi in
+# the corpus and stays a trigger for it.
 _ALLOWED = {
     "Amla": {"amalaki"}, "Pathya": {"haritaki"}, "Vasa": {"vasa"}, "Bala": {"bala"},
-    "Twak": {"twak"}, "Kushtha": {"kushtha"}, "Krishna": {"pippali", "maricha"},
+    "Twak": {"twak"}, "Kushtha": {"kushtha"}, "Kushta": {"kushtha"},
+    "Krishna": {"pippali", "maricha"}, "Vahni": {"chitraka"},
     "Vishwa": {"shunthi"},
 }
 

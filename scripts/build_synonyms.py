@@ -41,9 +41,10 @@ def build_herb_synonyms() -> dict:
     an adjective ("Kshudra", minor). Those were removed on 2026-12-12;
     tests/test_synonym_terms.py keeps them out. A real name of the plant that
     also has a common meaning stays, but safety.py doesn't start a lookup from
-    it alone: Kushtha, Amla, Twak, Bala, Vasa, Pathya, and "Krishna" (black),
-    which the Pharmacopoeia lists for both Pippali and Maricha. "Vishwa" stays
-    under Shunthi only, where the corpus uses it.
+    it alone: Kushtha and Kushta, Amla, Twak, Bala, Vasa, Pathya, "Krishna"
+    (black), which the Pharmacopoeia lists for both Pippali and Maricha, and
+    "Vahni" (fire), a name of Chitraka. "Vishwa" stays under Shunthi only,
+    where the corpus uses it.
     """
     return {
         "ashwagandha": {
