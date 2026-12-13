@@ -202,15 +202,18 @@ def evaluate_item(
 
     if mode in ("generation", "both"):
         from src.generation.generator import generate_answer
-        from src.generation.citation_verify import verify_citations
+        from src.generation.citation_verify import enforce_cited_body, verify_citations
 
         try:
             raw_answer = generate_answer(question, retrieved["context_block"])
             verified = verify_citations(raw_answer, retrieved["sources"])
-            answer = verified["answer"]
+            grounded = enforce_cited_body(verified["answer"])
+            answer = grounded["answer"]
             gen = generation_metrics.score_generation(
                 answer, question, retrieved["context_block"], retrieved["sources"]
             )
+            gen["uncited_moved"] = len(grounded["moved_to_guidance"])
+            gen["uncited_removed"] = len(grounded["removed_uncited"])
             gen["ok"] = True
             record["answer"] = answer
         except Exception as exc:  # noqa: BLE001: a one-question failure

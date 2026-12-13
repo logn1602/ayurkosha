@@ -49,7 +49,8 @@ def main():
     print(BAR)
     print(f"Question: {args.question}\n")
     print("Pipeline: query expansion → semantic + BM25 → RRF fusion →")
-    print("          Cohere rerank → MMR → context → Claude → citation verify\n")
+    print("          Cohere rerank → MMR → context → Claude → citation verify →")
+    print("          uncited text out of the answer body\n")
 
     req = QueryRequest(question=args.question, top_k=args.top_k)
     resp = run_query_pipeline(req, get_parent_store())
@@ -70,11 +71,22 @@ def main():
         page = f"p.{s.page}" if s.page is not None else "p.—"
         print(f"  【{s.citation_number}】 {s.document} ({page})")
 
+    if resp.moved_to_guidance or resp.removed_uncited:
+        print("\n" + RULE)
+        print("UNCITED TEXT TAKEN OUT OF THE ANSWER BODY")
+        print(RULE)
+        for text in resp.moved_to_guidance:
+            print(f"  moved to General guidance: {text}")
+        for text in resp.removed_uncited:
+            print(f"  removed: {text}")
+
     print("\n" + BAR)
     verified = len(resp.sources)
     hallucinated = len(resp.hallucinated_citations)
     print(f"  ✓ {verified} sources cited · {hallucinated} hallucinated citations "
           f"· {len(resp.query_variants)} query variants")
+    print(f"  ✓ uncited text: {len(resp.moved_to_guidance)} moved to General guidance "
+          f"· {len(resp.removed_uncited)} removed")
     print(BAR)
 
 

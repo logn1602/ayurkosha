@@ -255,6 +255,15 @@ def test_resume_reruns_questions_whose_generation_failed(stack, generation):
     assert second["summary"]["generation"]["answered"] == 4
 
 
+def test_generation_keeps_uncited_text_out_of_the_answer_body(stack, generation):
+    # The fake answer ends in an uncited caution: it moves to the labeled section.
+    payload, _, _ = _files(Path(_run(stack, mode="both")["saved_to"]))
+    record = payload["results"][0]
+    assert record["answer"] == ("Answer【1】.\n\nGeneral guidance (not from the cited sources):\n"
+                                "- Consult a qualified practitioner (Vaidya).")
+    assert (record["generation"]["uncited_moved"], record["generation"]["uncited_removed"]) == (1, 0)
+
+
 # ── Anthropic account errors stop the run ─────────────────────────────
 
 def _out_of_credits():

@@ -17,7 +17,7 @@ from api.schemas import QueryRequest, QueryResponse, SourceInfo
 from src.context.builder import build_context
 from src.context.parent_expand import expand_to_parents
 from src.context.reorder import reorder_chunks
-from src.generation.citation_verify import verify_citations
+from src.generation.citation_verify import enforce_cited_body, verify_citations
 from src.generation.generator import generate_answer
 from src.generation.safety import apply_safety_checks
 from src.ingestion.parent_store import ParentStore
@@ -44,7 +44,7 @@ def run_query_pipeline(request: QueryRequest, parent_store: ParentStore) -> Quer
     4. Cohere reranking + MMR
     5. Parent expansion + reading-order sort + context assembly
     6. Claude generation
-    7. Citation verification
+    7. Citation verification, then uncited text out of the answer body
     8. Safety checks
     """
     query_id = uuid.uuid4().hex
@@ -72,13 +72,16 @@ def run_query_pipeline(request: QueryRequest, parent_store: ParentStore) -> Quer
 
     raw_answer = generate_answer(request.question, context_block)
     verified = verify_citations(raw_answer, sources)
-    final_answer = apply_safety_checks(verified["answer"], sources)
+    grounded = enforce_cited_body(verified["answer"])
+    final_answer = apply_safety_checks(grounded["answer"], sources)
 
     return QueryResponse(
         query_id=query_id,
         answer=final_answer,
         sources=[SourceInfo(**s) for s in verified["used_sources"]],
         hallucinated_citations=verified["hallucinated_citations"],
+        moved_to_guidance=grounded["moved_to_guidance"],
+        removed_uncited=grounded["removed_uncited"],
         query_variants=variants,
         hyde_passage=hyde_passage,
     )
