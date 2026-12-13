@@ -24,8 +24,7 @@
       "Amalaki",
       "Dhatri",
       "Amritaphala",
-      "Sheetaphala",
-      "Vayastha"
+      "Sheetaphala"
     ],
     "latin": [
       "Emblica officinalis",
@@ -165,8 +164,7 @@
   "tulsi": {
     "sanskrit": [
       "Tulasi",
-      "Surasa",
-      "Sulabha"
+      "Surasa"
     ],
     "latin": [
       "Ocimum sanctum",
@@ -183,7 +181,6 @@
   "nimba": {
     "sanskrit": [
       "Nimba",
-      "Arishta",
       "Pichumarda"
     ],
     "latin": [
@@ -328,7 +325,6 @@
   "punarnava": {
     "sanskrit": [
       "Punarnava",
-      "Shophaghni",
       "Raktakanda"
     ],
     "latin": [
@@ -380,8 +376,7 @@
   "katuki": {
     "sanskrit": [
       "Katuki",
-      "Katurohini",
-      "Tikta"
+      "Katurohini"
     ],
     "latin": [
       "Picrorhiza kurroa"
@@ -396,9 +391,7 @@
   },
   "vidanga": {
     "sanskrit": [
-      "Vidanga",
-      "Krimighna",
-      "Jantunashana"
+      "Vidanga"
     ],
     "latin": [
       "Embelia ribes"
@@ -415,7 +408,6 @@
   "chitraka": {
     "sanskrit": [
       "Chitraka",
-      "Agni",
       "Vahni"
     ],
     "latin": [
@@ -469,8 +461,7 @@
   "kantakari": {
     "sanskrit": [
       "Kantakari",
-      "Nidigdhika",
-      "Kshudra"
+      "Nidigdhika"
     ],
     "latin": [
       "Solanum xanthocarpum",
@@ -664,8 +655,7 @@
   },
   "shalaparni": {
     "sanskrit": [
-      "Shalaparni",
-      "Sthira"
+      "Shalaparni"
     ],
     "latin": [
       "Desmodium gangeticum"
@@ -771,8 +761,7 @@
   "ativisha": {
     "sanskrit": [
       "Ativisha",
-      "Shringi",
-      "Vishwa"
+      "Shringi"
     ],
     "latin": [
       "Aconitum heterophyllum"
@@ -860,8 +849,7 @@
   "jeeraka": {
     "sanskrit": [
       "Jeeraka",
-      "Ajaji",
-      "Deepya"
+      "Ajaji"
     ],
     "latin": [
       "Cuminum cyminum"
@@ -877,7 +865,6 @@
   "methika": {
     "sanskrit": [
       "Methika",
-      "Deepani",
       "Bahupatrika"
     ],
     "latin": [

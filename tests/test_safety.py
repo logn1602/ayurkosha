@@ -21,10 +21,10 @@ from src.generation.safety import (
 
 
 def test_find_mentioned_herbs_detects_known_variant():
-    # "Amla" is a Hindi name for Amalaki -> the plant is detected and reported
-    # by its canonical (Sanskrit) display name, not the raw variant.
-    herbs = find_mentioned_herbs("Amla is a rich source of vitamin C.")
-    assert any("amalaki" in h.lower() for h in herbs)
+    # "Indian Gooseberry" is the English name of Amalaki -> the plant is
+    # detected and reported by its canonical (Sanskrit) display name.
+    herbs = find_mentioned_herbs("Indian gooseberry is a rich source of vitamin C.")
+    assert herbs == ["Amalaki"]
 
 
 def test_find_mentioned_herbs_case_insensitive():
@@ -114,7 +114,7 @@ def test_every_herb_is_found_in_iast_style_spelling():
     for key, entry in herbs.items():
         display = (entry.get("sanskrit") or [key])[0]
         for name in (entry.get("sanskrit") or []) + (entry.get("hindi") or []):
-            if len(name) < safety._MIN_VARIANT_LEN:
+            if len(name) < safety._MIN_VARIANT_LEN or name in safety._NOT_TRIGGER_NAMES:
                 continue
             if display not in find_mentioned_herbs(f"Use {_iast_style(name)} daily."):
                 misses.append(f"{name} -> {_iast_style(name)}")
@@ -122,7 +122,9 @@ def test_every_herb_is_found_in_iast_style_spelling():
 
 
 def test_find_mentioned_herbs_whole_word_after_folding():
-    # "Amla" is a herb name; "Amlapitta" (hyperacidity) is not.
+    # "Haritaki" is a herb name; "Haritakyadi" (a formulation) and
+    # "Amlapitta" (hyperacidity) are not.
+    assert find_mentioned_herbs("Haritakyadi kvatha is given.") == []
     assert find_mentioned_herbs("Amlapitta is hyperacidity.") == []
 
 
@@ -189,3 +191,98 @@ def test_rasa_shastra_warning_is_labeled_as_standard_text():
     out = apply_safety_checks("Take this bhasma preparation daily.", [])
     assert ("expert preparation and supervision. "
             "(standard AyurKosha warning, not from the sources)") in out
+
+
+# ── common words don't start a safety lookup ─────────────────────────
+
+def _looked_up(monkeypatch, answer):
+    """Herbs apply_safety_checks looks up for ``answer`` (no API calls)."""
+    from src.retrieval import semantic
+
+    queries = []
+    monkeypatch.setattr(semantic, "semantic_search", lambda q, **k: queries.append(q) or [])
+    apply_safety_checks(answer, [])
+    return [q.removesuffix(" contraindications safety precautions") for q in queries]
+
+
+# An answer about one of these herbs still gets its safety lookup through
+# another name, though its main name alone is a common word.
+@pytest.mark.parametrize("answer, display", [
+    ("Vasa (Adhatoda vasica) is used in Kasa and Shvasa 【1】.", "Vasa"),
+    ("Vāsā (Justicia adhatoda) leaf juice is given with honey 【1】.", "Vasa"),
+    ("Vasaka is the main ingredient of Vasavaleha 【1】.", "Vasa"),
+    ("Bala (Sida cordifolia) root is Balya and Vatahara 【1】.", "Bala"),
+    ("Balā root, from the country mallow, is used in Vatavyadhi 【1】.", "Bala"),
+    ("Kushtha (Saussurea lappa) root is used for Kasa 【1】.", "Kushtha"),
+    ("Kuṣṭha root (Saussurea costus) is Ushna 【1】.", "Kushtha"),
+    ("Costus root is applied as a paste 【1】.", "Kushtha"),
+    ("Twak (Cinnamomum zeylanicum) bark is Katu and Ushna 【1】.", "Twak"),
+    ("Tvak, the bark of Cinnamomum verum, is used in Trijataka 【1】.", "Twak"),
+    ("Cinnamon bark is a common spice 【1】.", "Twak"),
+    ("Amla (Emblica officinalis) is rich in vitamin C 【1】.", "Amalaki"),
+    ("Āmalakī is the main herb of Chyavanaprasha 【1】.", "Amalaki"),
+    ("Amla, the Indian gooseberry, is Sheeta 【1】.", "Amalaki"),
+    ("Pathya (Terminalia chebula) is a mild laxative 【1】.", "Haritaki"),
+    ("Harītakī is one of the three fruits of Triphala 【1】.", "Haritaki"),
+    ("Abhaya is given with jaggery 【1】.", "Haritaki"),
+    ("Pippali (Piper longum) fruit is a Rasayana 【1】.", "Pippali"),
+    ("Kṛṣṇā, the long pepper, is given with honey 【1】.", "Pippali"),
+    ("Krishna (Magadhi) is used in Kasa 【1】.", "Pippali"),
+    ("Maricha (Piper nigrum) is Tikshna 【1】.", "Maricha"),
+    ("Krishna, that is black pepper, is Ushna 【1】.", "Maricha"),
+    ("Marica is one of the three pungents of Trikatu 【1】.", "Maricha"),
+])
+def test_herb_with_common_word_name_is_still_looked_up(monkeypatch, answer, display):
+    assert display in find_mentioned_herbs(answer)
+    assert display in _looked_up(monkeypatch, answer)
+
+
+@pytest.mark.parametrize("word", [
+    "Tikta", "Krishna", "Kṛṣṇa", "Agni", "Krimighna", "Arishta", "Kshudra", "Sthira",
+    "Deepani", "Shophaghni", "Deepya", "Jantunashana", "Vayastha", "Sulabha",
+    "Kushtha", "Twak", "Tvak", "Vasa", "Bala", "Amla", "Pathya",
+])
+def test_common_word_alone_starts_no_lookup(monkeypatch, word):
+    answer = f"The text mentions {word} here 【1】."
+    assert find_mentioned_herbs(answer) == []
+    assert _looked_up(monkeypatch, answer) == []
+
+
+@pytest.mark.parametrize("answer", [
+    "It has Tikta rasa, Ushna virya and Katu vipaka 【1】.",
+    "Manda Agni is the root of Amavata 【1】.",
+    "Kushtha is one of the eighteen skin diseases 【1】.",
+    "Follow Pathya-Apathya during the treatment 【1】.",
+    "Tvak (skin) is the seat of Bhrajaka Pitta 【1】.",
+    "Amla rasa increases Pitta 【1】.",
+    "Vasa (fat) is one of the four Snehas 【1】.",
+    "It promotes Bala (strength) and Ojas 【1】.",
+])
+def test_common_word_in_context_names_no_herb(answer):
+    assert find_mentioned_herbs(answer) == []
+
+
+def test_krishna_jiraka_names_neither_pippali_nor_maricha():
+    herbs = find_mentioned_herbs("Kṛṣṇa jīraka seeds are used in Grahani 【1】.")
+    assert "Pippali" not in herbs and "Maricha" not in herbs
+
+
+def test_vishwa_names_shunthi_not_ativisha():
+    assert find_mentioned_herbs("Viśva is given with warm water 【1】.") == ["Shunthi"]
+
+
+def test_ashwagandha_demo_answer_looks_up_only_ashwagandha(monkeypatch):
+    # The README demo answer: "Tikta (bitter)" in it used to start a Katuki lookup.
+    answer = (
+        "According to the Ayurvedic Pharmacopoeia of India, Ashwagandha (*Withania somnifera*) "
+        "has the following properties: 【1】\n\n"
+        "| Property | Value |\n|---|---|\n"
+        "| **Rasa** (taste) | Tikta (bitter), Kaṣāya (astringent) |\n"
+        "| **Guṇa** (quality) | Laghu (light) |\n"
+        "| **Vīrya** (potency) | Uṣṇa (hot) |\n"
+        "| **Vipāka** (post-digestive taste) | Madhura (sweet) |\n\n"
+        "Ashwagandha is described as **Vātakaphāpaha** (pacifies Vāta and Kapha doṣas), "
+        "**Balya** (strength-promoting), **Rasāyana** (rejuvenating/adaptogenic), and "
+        "**Vājīkaraṇa** (aphrodisiac). 【1】"
+    )
+    assert _looked_up(monkeypatch, answer) == ["Ashwagandha"]

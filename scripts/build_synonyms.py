@@ -32,7 +32,18 @@ def build_herb_synonyms() -> dict:
 
     Each entry lists name variants grouped by language/script plus botanical
     family. All variants are treated as mutually interchangeable during BM25
-    synonym expansion.
+    synonym expansion, and any of them makes safety.py look up the herb's
+    contraindications when an answer names it.
+
+    So a variant must be a name of the plant, not a word with another common
+    meaning in the corpus: a rasa, guna or virya ("Tikta", "Sthira"), an
+    action ("Krimighna", "Deepani"), a concept or form ("Agni", "Arishta"), or
+    an adjective ("Kshudra", minor). Those were removed on 2026-12-12;
+    tests/test_synonym_terms.py keeps them out. A real name of the plant that
+    also has a common meaning stays, but safety.py doesn't start a lookup from
+    it alone: Kushtha, Amla, Twak, Bala, Vasa, Pathya, and "Krishna" (black),
+    which the Pharmacopoeia lists for both Pippali and Maricha. "Vishwa" stays
+    under Shunthi only, where the corpus uses it.
     """
     return {
         "ashwagandha": {
@@ -46,7 +57,7 @@ def build_herb_synonyms() -> dict:
             "family": "Solanaceae",
         },
         "amalaki": {
-            "sanskrit": ["Amalaki", "Dhatri", "Amritaphala", "Sheetaphala", "Vayastha"],
+            "sanskrit": ["Amalaki", "Dhatri", "Amritaphala", "Sheetaphala"],
             "latin": ["Emblica officinalis", "Phyllanthus emblica"],
             "hindi": ["Amla"],
             "english": ["Indian Gooseberry"],
@@ -102,14 +113,14 @@ def build_herb_synonyms() -> dict:
             "family": "Apiaceae",
         },
         "tulsi": {
-            "sanskrit": ["Tulasi", "Surasa", "Sulabha"],
+            "sanskrit": ["Tulasi", "Surasa"],
             "latin": ["Ocimum sanctum", "Ocimum tenuiflorum"],
             "hindi": ["Tulsi"],
             "english": ["Holy Basil"],
             "family": "Lamiaceae",
         },
         "nimba": {
-            "sanskrit": ["Nimba", "Arishta", "Pichumarda"],
+            "sanskrit": ["Nimba", "Pichumarda"],
             "latin": ["Azadirachta indica"],
             "hindi": ["Neem"],
             "english": ["Margosa", "Neem"],
@@ -165,7 +176,7 @@ def build_herb_synonyms() -> dict:
             "family": "Zygophyllaceae",
         },
         "punarnava": {
-            "sanskrit": ["Punarnava", "Shophaghni", "Raktakanda"],
+            "sanskrit": ["Punarnava", "Raktakanda"],
             "latin": ["Boerhavia diffusa"],
             "hindi": ["Punarnava"],
             "english": ["Hogweed", "Spreading Hogweed"],
@@ -186,21 +197,21 @@ def build_herb_synonyms() -> dict:
             "family": "Caprifoliaceae",
         },
         "katuki": {
-            "sanskrit": ["Katuki", "Katurohini", "Tikta"],
+            "sanskrit": ["Katuki", "Katurohini"],
             "latin": ["Picrorhiza kurroa"],
             "hindi": ["Kutki"],
             "english": ["Kutki"],
             "family": "Plantaginaceae",
         },
         "vidanga": {
-            "sanskrit": ["Vidanga", "Krimighna", "Jantunashana"],
+            "sanskrit": ["Vidanga"],
             "latin": ["Embelia ribes"],
             "hindi": ["Vaividang", "Baibidang"],
             "english": ["False Black Pepper"],
             "family": "Primulaceae",
         },
         "chitraka": {
-            "sanskrit": ["Chitraka", "Agni", "Vahni"],
+            "sanskrit": ["Chitraka", "Vahni"],
             "latin": ["Plumbago zeylanica"],
             "hindi": ["Chita", "Chitrak"],
             "english": ["Ceylon Leadwort"],
@@ -221,7 +232,7 @@ def build_herb_synonyms() -> dict:
             "family": "Acanthaceae",
         },
         "kantakari": {
-            "sanskrit": ["Kantakari", "Nidigdhika", "Kshudra"],
+            "sanskrit": ["Kantakari", "Nidigdhika"],
             "latin": ["Solanum xanthocarpum", "Solanum virginianum"],
             "hindi": ["Bhatkataiya"],
             "english": ["Yellow-berried Nightshade"],
@@ -298,7 +309,7 @@ def build_herb_synonyms() -> dict:
             "family": "Rutaceae",
         },
         "shalaparni": {
-            "sanskrit": ["Shalaparni", "Sthira"],
+            "sanskrit": ["Shalaparni"],
             "latin": ["Desmodium gangeticum"],
             "hindi": ["Shalparni"],
             "english": ["Ticktrefoil"],
@@ -340,7 +351,7 @@ def build_herb_synonyms() -> dict:
             "family": "Loganiaceae",
         },
         "ativisha": {
-            "sanskrit": ["Ativisha", "Shringi", "Vishwa"],
+            "sanskrit": ["Ativisha", "Shringi"],
             "latin": ["Aconitum heterophyllum"],
             "hindi": ["Atis"],
             "english": ["Indian Atees"],
@@ -375,14 +386,14 @@ def build_herb_synonyms() -> dict:
             "family": "Apiaceae",
         },
         "jeeraka": {
-            "sanskrit": ["Jeeraka", "Ajaji", "Deepya"],
+            "sanskrit": ["Jeeraka", "Ajaji"],
             "latin": ["Cuminum cyminum"],
             "hindi": ["Jeera"],
             "english": ["Cumin"],
             "family": "Apiaceae",
         },
         "methika": {
-            "sanskrit": ["Methika", "Deepani", "Bahupatrika"],
+            "sanskrit": ["Methika", "Bahupatrika"],
             "latin": ["Trigonella foenum-graecum"],
             "hindi": ["Methi"],
             "english": ["Fenugreek"],

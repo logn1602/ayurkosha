@@ -92,7 +92,11 @@ Example (`scripts/demo_query.py`, 2026-12-12; answer trimmed):
 
 Rasa Shastra (mineral/metallic) preparations always trigger a supervision warning, and clinical answers close with a qualified-practitioner (Vaidya) disclaimer. Safety Notes, which come from a separate lookup and are often not among the cited sources, show the document and page each one came from.
 
-**Known limitation.** Whether an uncited sentence counts as a safety caution (moved to General guidance) or not (removed) is decided by keywords, so it's approximate.
+**Known limitations.**
+
+- Whether an uncited sentence counts as a safety caution (moved to General guidance) or not (removed) is decided by keywords, so it's approximate.
+- Safety Notes start from the herb names in the answer. Some herb names are also common words in the texts (Kushtha, Twak, Vasa, Bala, Amla, Pathya, and Krishna, a name of both Pippali and Maricha), so they don't start a lookup on their own; the herb is found through another of its names, such as the Latin binomial the answers are asked to include.
+- "Madhuka" is listed as a Sanskrit name of Yashtimadhu (licorice), but the Pharmacopoeia also has a separate Madhūka monograph (*Madhuca indica*), so an answer about Madhūka can get a Yashtimadhu Safety Note.
 
 ## Demo
 
