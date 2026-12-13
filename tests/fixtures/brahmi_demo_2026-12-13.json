@@ -1,0 +1,38 @@
+{
+  "question": "What are the properties of Brahmi?",
+  "run_date": "2026-12-13",
+  "note": "The model's raw answer, word for word, and the text of the four passages it saw (source_texts[N-1] is passage N). En dashes are written as JSON \\u2013 escapes.",
+  "raw_answer": "# Properties of Brāhmī (*Bacopa monnieri*)\n\n## Identity\n\nBrāhmī consists of the dried whole plant of *Bacopa monnieri* (Linn.) Wettst., syn. *Herpestis monnieria* (Linn.) H.B. & K. (Fam. Scrophulariaceae), a glabrous, succulent, small, prostrate or creeping annual herb found throughout India in wet and damp places 【1】.\n\n---\n\n## Pharmacological Properties (Dravyaguṇa)\n\n| Property | Value |\n|---|---|\n| Rasa (taste) | Tikta (bitter), Kaṣāya (astringent), Madhura (sweet) |\n| Guṇa (qualities) | Laghu (light), Sara (mobile/flowing) |\n| Vīrya (potency) | Śīta (cold) |\n| Vipāka (post-digestive effect) | Madhura (sweet) |\n\n【4】\n\n---\n\n## Karma (Actions on Doṣas and Body)\n\nThe following therapeutic actions are attributed to Brāhmī 【4】:\n\n- **Vātahara** \u2013 pacifies Vāta doṣa\n- **Kaphahara** \u2013 pacifies Kapha doṣa\n- **Rasāyana** \u2013 rejuvenative/adaptogenic\n- **Āyuṣya** \u2013 life-promoting/longevity enhancing\n- **Medhya** \u2013 intellect/cognitive enhancing\n- **Matiprada** \u2013 bestowing mental clarity\n- **Svarya** \u2013 voice-improving\n- **Prajāsthāpana** \u2013 supports reproduction/fetal health\n- **Viṣahara** \u2013 anti-toxic\n- **Mohahara** \u2013 alleviates confusion/delusion\n\n---\n\n## Therapeutic Uses\n\nBrāhmī is indicated in the following conditions 【4】:\n\n- **Kuṣṭha** (skin disorders)\n- **Jvara** (fever)\n- **Śopha** (oedema/inflammation)\n- **Pāṇḍu** (anaemia/pallor)\n- **Prameha** (urinary/metabolic disorders including diabetes)\n- **Mānasavikāra** (mental/psychiatric disorders)\n\n---\n\n## Important Formulations\n\nKey classical formulations containing Brāhmī include: Sārasvatāriṣṭa, Brāhmī Ghṛta, Ratnagiri Rasa, Brāhmī Vaṭī, Sārasvata Cūrṇa, and Smṛtisāgara Rasa 【4】.\n\n---\n\n## Dose\n\nThe recommended dose is **1\u20133 g in powder form** 【4】.\n\n---\n\n## Quality Standards (Identity, Purity & Strength)\n\n| Parameter | Specification |\n|---|---|\n| Foreign matter | Not more than 2% |\n| Total Ash | Not more than 18% |\n| Acid-insoluble ash | Not more than 6% |\n| Alcohol-soluble extractive | Not less than 6% |\n| Water-soluble extractive | Not less than 15% |\n\n【4】\n\n---\n\n## Sources Used\n\n| Citation | Source |\n|---|---|\n| 【1】 | Ayurvedic Pharmacopoeia of India, p. 276 |\n| 【4】 | Ayurvedic Pharmacopoeia of India, p. 278, Section: Properties and Action |\n\n---\n\n*This information is for educational and clinical reference purposes. Ayurvedic treatments should be administered under qualified practitioner (Vaidya) guidance.*",
+  "sources": [
+    {
+      "citation_number": 1,
+      "document": "Ayurvedic Pharmacopoeia of India, p. 276",
+      "page": 276,
+      "heading": "SYNONYMS > DESCRIPTION"
+    },
+    {
+      "citation_number": 2,
+      "document": "Ayurvedic Pharmacopoeia of India, p. 277",
+      "page": 277,
+      "heading": null
+    },
+    {
+      "citation_number": 3,
+      "document": "Ayurvedic Pharmacopoeia of India, p. 277",
+      "page": 277,
+      "heading": null
+    },
+    {
+      "citation_number": 4,
+      "document": "Ayurvedic Pharmacopoeia of India, p. 278",
+      "page": 278,
+      "heading": "IDENTITY, PURITY AND STRENGTH > PROPERTIES AND ACTION"
+    }
+  ],
+  "source_texts": [
+    "11. Brahmi (W.P.)\nBRĀHMĪ (Whole Plant)\n{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0\\fnil\\fcharset0 AS1-TTBidisha;}}\n\\viewkind4\\uc1\\pard\\lang1033\\f0\\fs41 Br\\'a1hm\\'a2 consists of dried whole plant of \\i Bacopa\nmonnieri \\i0 (Linn.) Wettst., Syn. \\i Herpestis monnieria \\i0 (Linn.) H.B.& K. (Fam.\nScrophulariaceae); a glabrous, succulent, small, prostrate or creeping annual herb, found\nthroughout India in wet and damp places.\n\\par }\nSYNONYMS\nSanskrit : Sarasvatī, Kapotavaṅka\nAssamese : Brahmi\nBengali : --\nEnglish : Thyme Leaved Gratiola\nGujrati : Neerbrahmi, Bamanevari\nHindi : Manduka Parni\nKannada : Nirubrahmi, Valabrahmi, Ondelaga, Mandukaparni\nKashmiri : --\nMalayalam : Bhahmi\nMarathi : Jalnam, Brahmi, Birami\nOriya : Brahmi\nPunjabi : Brahmibuti\nTamil : Nirabrahmi, Brahmi vazhukkai\nTelugu : Sambarenu, Sambrani\nUrdu : Brahmi\nDESCRIPTION\n44",
+    "a) Macroscopic\nRoot - Thin, wiry, small, branched creamish-yellow.\nStem - Thin, green or purplish green, about 1-2 mm thick, soft, nodes and internodes\nprominent, glabrous; taste, slightly bitter.\nLeaf - Simple, opposite, decussate, green, sessile, 1-2 cm long, obovate-oblong; taste,\nslightly bitter.\nFlower - Small, axillary and solitary, pedicels 6-30 mm long, bracteoles shorter than\npedicels.\nFruit - Capsules upto 5 mm long, ovoid and glabrous.",
+    "b) Microscopic\nRoot - Shows a single layer of epidermis, cortex having large air cavities;\nendodermis single layered; pericycle not distinct; stele consists of a thin layer of phloem\nwith a few sieve elements and isolated material from xylem shows vessels with reticulate\nthickenings.\nStem - Shows single layer of epidermis followed by a wide cortex of thin-walled cells with\nvery large intercellular spaces; endodermis single layered; pericycle 3 consisting of 1-2\nlayers; vascular ring continuous, composed of a narrow zone of phloem towards pe riphery\nand a wide ring of xylem towards centre; centre occupied by a small pith with distinct\nintercellular spaces; starch grains simple, round to oval, present in a few cells of cortex and\nendodermis, measuring 4-14 µ in dia., and 8.0-14.0 x 2.5-9.0 µ in dia. respectively.\nLeaf -Shows a single layer of upper and lower epidermis covered with thin cuticle; glan -\ndular hairs sessile, subsidiary cells present on both surfaces; a few prismatic crystals of\ncalcium oxalate occasionally found distributed in mesophyll cells; mesophyll traversed by\nsmall veins surrounded by bundle sheath; no distinct midrib present.\nPowder - Yellowish-brown; shows xylem vessels with reticulate thickening, glandular hairs,\nsimple, round and oval starch grains, measuring 4-14 µ in diameter.\n45",
+    "IDENTITY, PURITY AND STRENGTH\n\nForeign matter Not more than 2 per cent, Appendix 2.2.2.\nTotal Ash Not more than 18 per cent, Appendix 2.2.3.\nAcid-insoluble ash Not more than 6 per cent, Appendix 2.2.4.\nAlcohol-soluble extractive Not less than 6 per cent, Appendix 2.2.6.\nWater-soluble extractive Not less than 15 per cent, Appendix 2.2.7.\n\nCONSTITUENTS - Alkaloids\n\nPROPERTIES AND ACTION\nRasa : Tikta, Kaṣāya, Madhura\nGuṇa : Laghu, Sara\nVīrya : Śīta\nVipāka : Madhura\nKarma : Vātahara, Kaphahara, Rasāyana, Āyuṣya, Medhya, Matiprada, Svarya,\nPrajāsthāpana, Viṣahara, Mohahara\nIMPORTANT FORMULATIONS - Sārasvatāriṣṭa, Brāhmī Ghṛta, Ratnagiri Rasa, Brāhmī\nVaṭī, Sārasvata Cūrṇa, Smṛtisāgara Rasa\nTHERAPEUTIC USES - Kuṣṭha, Jvara, Śopha, Pāṇḍu, Prameha, Mānasavikāra\nDOSE - 1-3 g in powder form.\n\n46"
+  ]
+}
