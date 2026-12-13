@@ -131,13 +131,17 @@ def test_find_mentioned_herbs_leaves_english_words_alone():
     assert find_mentioned_herbs("The ship reached the shore with wine and food.") == []
 
 
+API_P41 = {"citation": "Ayurvedic Pharmacopoeia of India", "page": 41.0}
+
+
 def test_contraindication_sentence_in_iast_names_the_herb(monkeypatch):
     from src.retrieval import semantic
 
     monkeypatch.setattr(semantic, "semantic_search", lambda *a, **k: [
-        {"text": "It tastes bitter. Aśvagandhā is contraindicated in pregnancy."}])
+        {"text": "It tastes bitter. Aśvagandhā is contraindicated in pregnancy.", "metadata": API_P41}])
     entry = next(e for e in safety._load_herb_entries() if e["display"] == "Ashwagandha")
-    assert safety._herb_contraindications(entry, set()) == ["Aśvagandhā is contraindicated in pregnancy."]
+    assert safety._herb_contraindications(entry, set()) == [
+        "Aśvagandhā is contraindicated in pregnancy. (Ayurvedic Pharmacopoeia of India, p. 41)"]
 
 
 def test_contraindication_sentence_must_name_the_herb(monkeypatch):
@@ -147,3 +151,41 @@ def test_contraindication_sentence_must_name_the_herb(monkeypatch):
         {"text": "Bhallātaka is contraindicated in pregnancy."}])
     entry = next(e for e in safety._load_herb_entries() if e["display"] == "Ashwagandha")
     assert safety._herb_contraindications(entry, set()) == []
+
+
+# ── every Safety Note shows its source ───────────────────────────────
+
+@pytest.mark.parametrize("meta, label", [
+    ({"citation": "Ayurvedic Pharmacopoeia of India", "page": 41.0}, "Ayurvedic Pharmacopoeia of India, p. 41"),
+    ({"text_name": "Sushruta Samhita", "page": 212}, "Sushruta Samhita, p. 212"),
+    ({"source": "api_all_volume.pdf"}, "api_all_volume.pdf"),
+    ({}, "source not recorded"),
+])
+def test_source_label(meta, label):
+    assert safety._source_label(meta) == label
+
+
+def test_safety_note_line_ends_with_document_and_page(monkeypatch):
+    from src.retrieval import semantic
+
+    monkeypatch.setattr(semantic, "semantic_search", lambda *a, **k: [
+        {"text": "Aśvagandhā is contraindicated in pregnancy.", "metadata": API_P41}])
+    out = apply_safety_checks("Ashwagandha is Balya 【1】.", [])
+    assert ("Safety Notes:\n- Ashwagandha: Aśvagandhā is contraindicated in pregnancy. "
+            "(Ayurvedic Pharmacopoeia of India, p. 41)") in out
+
+
+def test_truncated_note_keeps_its_label(monkeypatch):
+    from src.retrieval import semantic
+
+    long = "Aśvagandhā is contraindicated in pregnancy " + "and in many other states " * 20 + "."
+    monkeypatch.setattr(semantic, "semantic_search", lambda *a, **k: [{"text": long, "metadata": API_P41}])
+    entry = next(e for e in safety._load_herb_entries() if e["display"] == "Ashwagandha")
+    (note,) = safety._herb_contraindications(entry, set())
+    assert note.endswith("… (Ayurvedic Pharmacopoeia of India, p. 41)")
+
+
+def test_rasa_shastra_warning_is_labeled_as_standard_text():
+    out = apply_safety_checks("Take this bhasma preparation daily.", [])
+    assert ("expert preparation and supervision. "
+            "(standard AyurKosha warning, not from the sources)") in out

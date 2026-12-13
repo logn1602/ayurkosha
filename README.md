@@ -69,26 +69,30 @@ Metrics, commands, run folders, resume and run logs: [`docs/evaluation.md`](docs
 
 ## Grounding & Safety
 
-Every citation is checked against the retrieved sources: **citations that don't map to a real source are stripped and reported**. When the sources don't cover a question, it **says so instead of answering beyond them**.
+Every citation is checked against the retrieved sources: **citations that don't map to a real source are stripped and reported**. When the sources don't cover a question, it **says so instead of answering beyond them**. **Text without a citation is kept out of the answer body**: a general safety caution the sources don't state goes under *General guidance (not from the cited sources)*, and other uncited text is removed and reported.
 
-Example (`scripts/demo_query.py`, 2026-12-10; answer trimmed):
+Example (`scripts/demo_query.py`, 2026-12-12; answer trimmed):
 
 > **Q:** What are the Rasa, Guna, Virya, and Vipaka of Ashwagandha?
+>
+> According to the Ayurvedic Pharmacopoeia of India, Ashwagandha (*Withania somnifera*) has the following properties: 【1】
 >
 > | Property | Value |
 > |---|---|
 > | **Rasa** (taste) | Tikta (bitter), Kaṣāya (astringent) |
 > | **Guṇa** (quality) | Laghu (light) |
 > | **Vīrya** (potency) | Uṣṇa (hot) |
-> | **Vipāka** (post-digestive effect) | Madhura (sweet) |
+> | **Vipāka** (post-digestive taste) | Madhura (sweet) |
 >
-> 【1】*(Ayurvedic Pharmacopoeia of India, p. 40)*
+> 【1】
 >
-> Ashwagandha is described as: **Vātakaphāpaha** (pacifies Vāta and Kapha Dosha), **Balya** (strengthens), **Rasāyana** (rejuvenative/adaptogenic), and **Vājīkaraṇa** (aphrodisiac). 【1】
+> Ashwagandha is described as **Vātakaphāpaha** (pacifies Vāta and Kapha doṣas), **Balya** (strength-promoting), **Rasāyana** (rejuvenating/adaptogenic), and **Vājīkaraṇa** (aphrodisiac). 【1】
 >
-> **Sources:** 【1】 Ayurvedic Pharmacopoeia of India, p. 40. 1 source cited, 0 hallucinated citations.
+> **Sources:** 【1】 Ayurvedic Pharmacopoeia of India, p. 40. 1 source cited, 0 hallucinated citations, no uncited text moved or removed.
 
-Rasa Shastra (mineral/metallic) preparations always trigger a supervision warning, and clinical answers close with a qualified-practitioner (Vaidya) disclaimer.
+Rasa Shastra (mineral/metallic) preparations always trigger a supervision warning, and clinical answers close with a qualified-practitioner (Vaidya) disclaimer. Safety Notes, which come from a separate lookup and are often not among the cited sources, show the document and page each one came from.
+
+**Known limitation.** Whether an uncited sentence counts as a safety caution (moved to General guidance) or not (removed) is decided by keywords, so it's approximate.
 
 ## Demo
 

@@ -17,6 +17,10 @@ only when it carries a safety keyword *and* names the herb in question,
 de-duplicating sentences globally. Herbs with no herb-specific hit contribute
 no line at all; the mandatory disclaimers carry the baseline safety load.
 
+Each Safety Note ends with the document and page it came from. These pages are
+found by a separate lookup and are often not among the answer's cited sources,
+so the label is how a reader checks the note.
+
 Fails safe: a failed lookup for one herb is logged and skipped; it never
 blocks the rest of the answer.
 
@@ -56,6 +60,10 @@ _RASA_SHASTRA_WARNING = (
     "Rasa Shastra (mineral/metallic) preparations mentioned above require "
     "expert preparation and supervision."
 )
+# Label for the Rasa Shastra warning, which is AyurKosha's own text.
+_STANDARD_WARNING_LABEL = "standard AyurKosha warning, not from the sources"
+_NO_SOURCE_LABEL = "source not recorded"
+
 _PRACTITIONER_DISCLAIMER = (
     "This information is for educational and clinical reference purposes. "
     "Ayurvedic treatments should be administered under qualified "
@@ -177,6 +185,19 @@ def _relevant_sentences(text: str) -> list[str]:
             if any(kw in s.lower() for kw in _SAFETY_KEYWORDS)]
 
 
+def _source_label(meta: dict[str, Any]) -> str:
+    """Document and page of a retrieved chunk, e.g. "Ayurvedic Pharmacopoeia of India, p. 40"."""
+    if not meta:
+        return _NO_SOURCE_LABEL
+    from src.context.builder import document_label
+
+    page = meta.get("page")
+    if isinstance(page, float) and page.is_integer():  # Pinecone returns numbers as floats
+        page = int(page)
+    document = document_label(meta)
+    return f"{document}, p. {page}" if page not in (None, "") else document
+
+
 def _herb_contraindications(
     entry: dict[str, Any],
     seen: set[str],
@@ -186,7 +207,8 @@ def _herb_contraindications(
     Keeps a sentence only when it carries a safety keyword AND names the herb
     (via one of its variants), so generic procedure-contraindication passages
     are filtered out. De-duplicates against `seen` (shared across herbs) so the
-    same OCR passage isn't repeated, and truncates long OCR runs.
+    same OCR passage isn't repeated, and truncates long OCR runs. Each note
+    ends with its document and page in parentheses.
     """
     display = entry["display"]
     try:
@@ -212,7 +234,7 @@ def _herb_contraindications(
                 continue
             seen.add(norm)
             note = sentence if len(sentence) <= _MAX_NOTE_CHARS else sentence[:_MAX_NOTE_CHARS].rstrip() + "…"
-            notes.append(note)
+            notes.append(f"{note} ({_source_label(r.get('metadata') or {})})")
             break  # one solid sentence per herb is enough
         if notes:
             break
@@ -230,7 +252,8 @@ def apply_safety_checks(answer: str, sources: list[dict[str, Any]]) -> str:
 
     Returns:
         `answer` with a "Safety Notes" section appended when herb-specific
-        contraindications were found, plus any missing mandatory disclosures.
+        contraindications were found, each labeled with its document and page,
+        plus any missing mandatory disclosures.
     """
     seen: set[str] = set()
     safety_lines: list[str] = []
@@ -240,7 +263,7 @@ def apply_safety_checks(answer: str, sources: list[dict[str, Any]]) -> str:
 
     combined_text = answer + " " + " ".join(s.get("document", "") for s in sources)
     if any(kw in combined_text.lower() for kw in _RASA_SHASTRA_KEYWORDS):
-        safety_lines.append(f"- {_RASA_SHASTRA_WARNING}")
+        safety_lines.append(f"- {_RASA_SHASTRA_WARNING} ({_STANDARD_WARNING_LABEL})")
 
     result = answer
     if safety_lines:
