@@ -26,8 +26,10 @@ class QueryResponse(BaseModel):
     hallucinated_citations: list[int]
     # Uncited text taken out of the answer body (src/generation/citation_verify.py):
     # safety cautions moved to the General guidance section, and other text removed.
+    # Uncited text that closely matched a passage took its citation instead.
     moved_to_guidance: list[str] = []
     removed_uncited: list[str] = []
+    cited_by_match: list[str] = []
     query_variants: list[str]
     hyde_passage: str | None = None
 

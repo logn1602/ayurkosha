@@ -69,7 +69,7 @@ Metrics, commands, run folders, resume and run logs: [`docs/evaluation.md`](docs
 
 ## Grounding & Safety
 
-Every citation is checked against the retrieved sources: **citations that don't map to a real source are stripped and reported**. When the sources don't cover a question, it **says so instead of answering beyond them**. **Text without a citation is kept out of the answer body**: a general safety caution the sources don't state goes under *General guidance (not from the cited sources)*, and other uncited text is removed and reported.
+Every citation is checked against the retrieved sources: **citations that don't map to a real source are stripped and reported**. When the sources don't cover a question, it **says so instead of answering beyond them**. **Text without a citation is kept out of the answer body**. List items and tables under a cited lead-in, or above a line holding only the citation, count as cited. Uncited text that closely matches a passage the model saw gets that passage's citation. Any other safety caution goes under *General guidance (not from the cited sources)*, and other uncited text is removed and reported. A safety caution is never removed.
 
 Example (`scripts/demo_query.py`, 2026-12-12; answer trimmed):
 
@@ -95,6 +95,8 @@ Rasa Shastra (mineral/metallic) preparations always trigger a supervision warnin
 **Known limitations.**
 
 - Whether an uncited sentence counts as a safety caution (moved to General guidance) or not (removed) is decided by keywords, so it's approximate.
+- A close match is word overlap: two thirds of the words in one stretch of the passage, with the same negation, and no herb the passage doesn't name (for a list, 80% of its terms on one line; for a table, every row). It can't tell a faithful paraphrase from one that changes the meaning, and text the model reworded heavily doesn't match and counts as uncited.
+- A citation added by match isn't added to the model's own Sources Used list. The sources /query returns include it.
 - Safety Notes start from the herb names in the answer. Some herb names are also common words in the texts, so they don't start a lookup on their own: Kushtha (also spelled Kushta), Twak, Vasa, Bala, Amla, Pathya, Krishna (Pippali and Maricha) and Vahni (Chitraka). The herb is found through another of its names, such as the Latin binomial the answers are asked to include.
 - "Madhuka" is listed as a Sanskrit name of Yashtimadhu (licorice), but the Pharmacopoeia also has a separate Madhūka monograph (*Madhuca indica*), so an answer about Madhūka can get a Yashtimadhu Safety Note.
 

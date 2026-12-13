@@ -7,7 +7,9 @@ Pinecone call is replaced by a fake: nothing here spends API credit.
 Run: python -m pytest tests/test_cited_body.py
 """
 
+import json
 import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -364,6 +366,31 @@ def test_query_pipeline_reports_what_was_taken_out(fake_llm, no_safety_lookup, m
     assert _uncited_prose(_body(resp.answer)) == []
 
 
+def test_query_pipeline_lists_a_source_cited_by_match(fake_llm, no_safety_lookup, monkeypatch):
+    from api.routes import query as q
+    from api.schemas import QueryRequest
+
+    chunks = [{"chunk_id": "c1", "text": "Aśvagandhā ... Karma: Balya, Rasāyana.",
+               "metadata": {"citation": "Ayurvedic Pharmacopoeia of India", "page": 40}},
+              {"chunk_id": "c2", "text": "Aśvagandhā is contraindicated in pregnancy and hyperthyroidism.",
+               "metadata": {"citation": "Ayurvedic Pharmacopoeia of India", "page": 41}}]
+    monkeypatch.setattr(q, "infer_doc_type_filter", lambda question: None)
+    monkeypatch.setattr(q, "expand_query", lambda question: [question])
+    monkeypatch.setattr(q, "semantic_search", lambda *a, **k: chunks)
+    monkeypatch.setattr(q, "keyword_search", lambda *a, **k: [])
+    monkeypatch.setattr(q, "rerank", lambda question, results, **k: results)
+    monkeypatch.setattr(q, "mmr_rerank", lambda question, results, **k: results)
+    monkeypatch.setattr(q, "expand_to_parents", lambda chunks, store: chunks)
+    monkeypatch.setattr(q, "reorder_chunks", lambda chunks: chunks)
+    fake_llm("Ashwagandha is Balya 【1】. It is contraindicated in pregnancy and hyperthyroidism.")
+
+    resp = q.run_query_pipeline(QueryRequest(question="Is Ashwagandha safe in pregnancy?"), None)
+
+    assert resp.cited_by_match == ["It is contraindicated in pregnancy and hyperthyroidism. 【2】"]
+    assert [s.citation_number for s in resp.sources] == [1, 2]
+    assert resp.moved_to_guidance == resp.removed_uncited == []
+
+
 def _lines_without_a_source(final):
     """Prose lines of a final answer that show no source.
 
@@ -498,3 +525,521 @@ def test_linking_word_is_dropped_when_its_sentence_went():
 def test_linking_word_stays_when_the_sentence_before_it_stays():
     answer = "Its Rasa is Tikta 【1】. However, its Vipāka is Madhura 【1】."
     assert enforce_cited_body(answer)["answer"] == answer
+
+
+# ── the Brahmi answer from the 2026-12-13 demo run ───────────────────
+# "What are the properties of Brahmi?" The raw answer wasn't saved; this is
+# rebuilt from the cited pages and what was moved and removed: the Karma list
+# under a cited lead-in (moved to General guidance), the Therapeutic Uses list
+# above a trailing citation line (removed), and the botanical name, split at
+# its abbreviations and partly removed. The two sources are the passages the
+# model saw (Ayurvedic Pharmacopoeia of India, Brahmi monograph).
+
+BRAHMI_SOURCE_3 = r"""11. Brahmi (W.P.)
+BRĀHMĪ (Whole Plant)
+{\rtf1\ansi\deff0{\fonttbl{\f0\fnil\fcharset0 AS1-TTBidisha;}}
+\viewkind4\uc1\pard\lang1033\f0\fs41 Br\'a1hm\'a2 consists of dried whole plant of \i Bacopa
+monnieri \i0 (Linn.) Wettst., Syn. \i Herpestis monnieria \i0 (Linn.) H.B.& K. (Fam.
+Scrophulariaceae); a glabrous, succulent, small, prostrate or creeping annual herb, found
+throughout India in wet and damp places.
+\par }
+SYNONYMS
+Sanskrit : Sarasvatī, Kapotavaṅka"""
+
+BRAHMI_SOURCE_4 = """CONSTITUENTS - Alkaloids
+
+PROPERTIES AND ACTION
+Rasa : Tikta, Kaṣāya, Madhura
+Guṇa : Laghu, Sara
+Vīrya : Śīta
+Vipāka : Madhura
+Karma : Vātahara, Kaphahara, Rasāyana, Āyuṣya, Medhya, Matiprada, Svarya,
+Prajāsthāpana, Viṣahara, Mohahara
+IMPORTANT FORMULATIONS - Sārasvatāriṣṭa, Brāhmī Ghṛta, Ratnagiri Rasa, Brāhmī
+Vaṭī, Sārasvata Cūrṇa, Smṛtisāgara Rasa
+THERAPEUTIC USES - Kuṣṭha, Jvara, Śopha, Pāṇḍu, Prameha, Mānasavikāra
+DOSE - 1-3 g in powder form."""
+
+BRAHMI_SOURCES = ["Ayurvedic Formulary of India, unrelated page.",
+                  "Ashtanga Hridaya, unrelated page.", BRAHMI_SOURCE_3, BRAHMI_SOURCE_4]
+
+BRAHMI_BOTANICAL = (
+    "According to the Ayurvedic Pharmacopoeia of India, Brāhmī consists of the dried whole plant of "
+    "*Bacopa monnieri* (Linn.) Wettst., syn. *Herpestis monnieria* (Linn.) H.B. & K. "
+    "(Fam. Scrophulariaceae), a glabrous, succulent, small, prostrate or creeping annual herb "
+    "found throughout India in wet and damp places. 【3】")
+
+BRAHMI_KARMA = """According to the Pharmacopoeia, Brāhmī has the following therapeutic actions 【4】:
+
+- **Vātahara**: pacifies Vāta doṣa
+- **Kaphahara**: pacifies Kapha doṣa
+- **Rasāyana**: rejuvenative
+- **Āyuṣya**: promotes longevity
+- **Medhya**: enhances intellect and memory
+- **Matiprada**: improves cognition
+- **Svarya**: improves the voice
+- **Prajāsthāpana**: supports conception and a healthy pregnancy
+- **Viṣahara**: anti-toxic, counteracts poisons
+- **Mohahara**: relieves delusion and confusion"""
+
+BRAHMI_USES = """Brāhmī is indicated in:
+
+- **Kuṣṭha** (skin diseases)
+- **Jvara** (fever)
+- **Śopha** (oedema)
+- **Pāṇḍu** (anaemia)
+- **Prameha** (urinary disorders including diabetes)
+- **Mānasavikāra** (mental disorders)
+
+【4】"""
+
+BRAHMI_GUIDANCE_ITEM = ("Brāhmī may add to the effect of sedative medicines; "
+                        "consult a practitioner before combining them.")
+
+RESPONSE_BRAHMI = f"""# Properties of Brahmi (*Bacopa monnieri*)
+
+## Botanical Identity
+
+{BRAHMI_BOTANICAL}
+
+## Pharmacological Properties (Rasa, Guṇa, Vīrya, Vipāka)
+
+Brāhmī has the following properties: 【4】
+
+| Property | Value |
+|---|---|
+| **Rasa** (taste) | Tikta (bitter), Kaṣāya (astringent), Madhura (sweet) |
+| **Guṇa** (quality) | Laghu (light), Sara (mobile) |
+| **Vīrya** (potency) | Śīta (cold) |
+| **Vipāka** (post-digestive taste) | Madhura (sweet) |
+
+【4】
+
+## Karma (Therapeutic Actions)
+
+{BRAHMI_KARMA}
+
+## Therapeutic Uses
+
+{BRAHMI_USES}
+
+## Dose
+
+The recommended dose is **1 to 3 g** of the drug in powder form. 【4】
+
+## Important Formulations
+
+Key formulations include **Sārasvatāriṣṭa**, **Brāhmī Ghṛta**, **Ratnagiri Rasa**, **Brāhmī Vaṭī**, **Sārasvata Cūrṇa** and **Smṛtisāgara Rasa**. 【4】
+
+---
+
+**Sources Used:**
+- 【3】 Ayurvedic Pharmacopoeia of India, p. 276
+- 【4】 Ayurvedic Pharmacopoeia of India, p. 278
+
+**General guidance (not from the cited sources):**
+- {BRAHMI_GUIDANCE_ITEM}
+
+---
+
+*{_PRACTITIONER_DISCLAIMER}*"""
+
+
+def _guidance_section(answer):
+    return answer.split(GENERAL_GUIDANCE_HEADING)[1] if GENERAL_GUIDANCE_HEADING in answer else ""
+
+
+def test_brahmi_answer_keeps_everything_the_cited_pages_support():
+    out = enforce_cited_body(RESPONSE_BRAHMI, BRAHMI_SOURCES)
+    assert out["moved_to_guidance"] == out["removed_uncited"] == []
+    assert out["general_guidance"] == [BRAHMI_GUIDANCE_ITEM]
+    body = _body(out["answer"])
+    assert f"\n\n{BRAHMI_BOTANICAL}\n\n" in body          # bug 2: the botanical name is whole
+    assert f"\n\n{BRAHMI_KARMA}\n\n" in body              # bug 1: the list under its cited lead-in
+    assert f"\n\n{BRAHMI_USES}\n\n" in body               # bug 1: the list above its citation line
+    head = RESPONSE_BRAHMI.split("\n\n---\n\n**Sources Used:**")[0]
+    assert body.startswith(head)
+
+
+def test_brahmi_general_guidance_holds_nothing_from_the_cited_pages():
+    out = enforce_cited_body(RESPONSE_BRAHMI, BRAHMI_SOURCES)
+    section = _guidance_section(out["answer"])
+    for term in ("Vātahara", "Medhya", "Prajāsthāpana", "Viṣahara", "Kuṣṭha", "Mānasavikāra",
+                 "Herpestis", "Scrophulariaceae"):
+        assert term not in section
+    assert section.strip().startswith(f"- {BRAHMI_GUIDANCE_ITEM}")
+
+
+def test_brahmi_answer_through_safety_checks(no_safety_lookup):
+    verified = verify_citations(RESPONSE_BRAHMI, _sources(4))
+    final = apply_safety_checks(enforce_cited_body(verified["answer"], BRAHMI_SOURCES)["answer"], _sources(4))
+    assert BRAHMI_KARMA in final and BRAHMI_USES in final and BRAHMI_BOTANICAL in final
+    assert final.count(GENERAL_GUIDANCE_HEADING) == 1
+    assert final.count(_PRACTITIONER_DISCLAIMER) == 1
+
+
+def test_brahmi_answer_without_source_texts_is_the_same():
+    with_texts = enforce_cited_body(RESPONSE_BRAHMI, BRAHMI_SOURCES)
+    assert enforce_cited_body(RESPONSE_BRAHMI) == with_texts
+
+
+def test_brahmi_answer_running_twice_changes_nothing():
+    once = enforce_cited_body(RESPONSE_BRAHMI, BRAHMI_SOURCES)
+    twice = enforce_cited_body(once["answer"], BRAHMI_SOURCES)
+    assert twice["answer"] == once["answer"]
+
+
+# ── 1. list items and tables take the citation of a lead-in or citation line
+
+@pytest.mark.parametrize("answer", [
+    "Its actions 【4】:\n- **Vātahara**: pacifies Vāta\n- **Medhya**: enhances intellect",
+    "Its actions: 【4】\n- **Vātahara**: pacifies Vāta\n- **Medhya**: enhances intellect",
+    "Its actions:\n\n- **Vātahara**: pacifies Vāta\n- **Medhya**: enhances intellect\n\n【4】",
+    "- **Vātahara**: pacifies Vāta\n- **Medhya**: enhances intellect\n【4】 *(Pharmacopoeia, p. 278)*",
+    "Its properties: 【4】\n\n| Rasa | Tikta |\n|---|---|\n| Vīrya | Śīta |",
+])
+def test_list_or_table_takes_the_citation_of_its_lead_in_or_citation_line(answer):
+    out = enforce_cited_body(answer)
+    assert out["answer"] == answer
+    assert out["moved_to_guidance"] == out["removed_uncited"] == []
+
+
+def test_cited_list_item_covers_only_its_own_sub_items():
+    answer = ("- **Karma** 【4】:\n  - Vātahara\n  - Medhya\n"
+              "- Its other uses:\n  - Fast weight loss")
+    out = enforce_cited_body(answer)
+    assert out["answer"] == "- **Karma** 【4】:\n  - Vātahara\n  - Medhya"
+    assert out["removed_uncited"] == ["Its other uses:", "Fast weight loss"]
+
+
+def test_uncited_lead_in_still_gives_no_citation():
+    answer = "Brāhmī is Medhya 【4】.\n\nIts other uses:\n- Fast weight loss\n- Hair growth"
+    out = enforce_cited_body(answer)
+    assert out["answer"] == "Brāhmī is Medhya 【4】."
+    assert out["removed_uncited"] == ["Its other uses:", "Fast weight loss", "Hair growth"]
+
+
+# ── 2. sentences split safely around abbreviations ───────────────────
+
+@pytest.mark.parametrize("sentence", [
+    BRAHMI_BOTANICAL,
+    "Guḍūcī is *Tinospora cordifolia* (Willd.) Miers ex Hook. f. & Thoms. (Fam. Menispermaceae). 【2】",
+    "Maṇḍūkaparṇī is *Centella asiatica* (Linn.) Urban, Syn. *Hydrocotyle asiatica* Linn. (Fam. Apiaceae). 【5】",
+    "It grows in wet places (see Fig. 3. Habit). 【1】",
+])
+def test_botanical_names_and_abbreviations_stay_one_sentence(sentence):
+    out = enforce_cited_body(sentence)
+    assert out["answer"] == sentence
+    assert out["removed_uncited"] == []
+
+
+def test_uncited_sentence_after_a_cited_one_is_still_found():
+    answer = "Brāhmī (*Bacopa monnieri* (Linn.) Wettst.) is Medhya 【4】. It cures every illness."
+    out = enforce_cited_body(answer)
+    assert out["answer"] == "Brāhmī (*Bacopa monnieri* (Linn.) Wettst.) is Medhya 【4】."
+    assert out["removed_uncited"] == ["It cures every illness."]
+
+
+# ── 3. property and action lists are not safety cautions ─────────────
+
+UNCITED_KARMA_LIST = ("- **Prajāsthāpana**: supports conception and a healthy pregnancy\n"
+                      "- **Viṣahara**: anti-toxic, counteracts poisons\n"
+                      "- **Medhya** (detoxifies the mind, lowers the risk of forgetfulness)")
+
+
+def test_uncited_action_list_is_removed_not_moved():
+    out = enforce_cited_body("Brāhmī is Medhya 【4】.\n\n" + UNCITED_KARMA_LIST)
+    assert out["moved_to_guidance"] == []
+    assert len(out["removed_uncited"]) == 3
+    assert GENERAL_GUIDANCE_HEADING not in out["answer"]
+
+
+def test_uncited_action_list_in_prose_is_removed_not_moved():
+    answer = ("Brāhmī is Medhya 【4】. It is also **Prajāsthāpana** (supports pregnancy) "
+              "and **Viṣahara** (anti-toxic).")
+    out = enforce_cited_body(answer)
+    assert out["moved_to_guidance"] == []
+    assert out["removed_uncited"] == [
+        "It is also **Prajāsthāpana** (supports pregnancy) and **Viṣahara** (anti-toxic)."]
+
+
+@pytest.mark.parametrize("item", [
+    "- **Pregnancy:** avoid use",
+    "- Pregnancy and lactation: not recommended",
+    "- High doses may be toxic",
+    "- Caution with sedatives",
+])
+def test_caution_in_a_list_still_moves(item):
+    out = enforce_cited_body(f"Brāhmī is Medhya 【4】.\n\n{item}")
+    assert out["moved_to_guidance"] == [item[2:]]
+
+
+def test_list_under_a_safety_heading_moves():
+    answer = "Brāhmī is Medhya 【4】.\n\n## Precautions\n- Pregnant women\n- Children under five"
+    out = enforce_cited_body(answer)
+    assert out["moved_to_guidance"] == ["Pregnant women", "Children under five"]
+
+
+@pytest.mark.parametrize("sentence", [
+    "It may interact with thyroid medication.",
+    "Pregnant women should use it only under supervision.",
+    "Its use in pregnancy has not been studied.",
+])
+def test_cautions_in_prose_still_move(sentence):
+    out = enforce_cited_body(f"Brāhmī is Medhya 【4】. {sentence}")
+    assert out["moved_to_guidance"] == [sentence]
+
+
+# ── uncited text that closely matches a passage takes its citation ──
+
+KARMA_ITEMS = ["**Vātahara**: pacifies Vāta doṣa", "**Kaphahara**: pacifies Kapha doṣa",
+               "**Rasāyana**: rejuvenative", "**Medhya**: enhances intellect and memory",
+               "**Svarya**: improves the voice", "**Prajāsthāpana**: supports a healthy pregnancy",
+               "**Viṣahara**: anti-toxic, counteracts poisons", "**Mohahara**: relieves delusion"]
+
+
+def test_uncited_caution_the_cited_page_states_takes_its_citation():
+    sources = ["Aśvagandhā ... Karma: Balya. It is contraindicated in pregnancy and hyperthyroidism."]
+    answer = "Ashwagandha is Balya 【1】. It is contraindicated in pregnancy and hyperthyroidism."
+    out = enforce_cited_body(answer, sources)
+    assert out["answer"] == answer + " 【1】"
+    assert out["cited_by_match"] == ["It is contraindicated in pregnancy and hyperthyroidism. 【1】"]
+    assert out["moved_to_guidance"] == out["removed_uncited"] == []
+
+
+def test_caution_matching_a_passage_the_model_saw_but_did_not_cite_takes_its_number():
+    sources = ["Aśvagandhā ... Karma: Balya.",
+               "It is contraindicated in pregnancy and hyperthyroidism."]
+    answer = "Ashwagandha is Balya 【1】. It is contraindicated in pregnancy and hyperthyroidism."
+    out = enforce_cited_body(answer, sources)
+    assert out["cited_by_match"] == ["It is contraindicated in pregnancy and hyperthyroidism. 【2】"]
+    assert out["moved_to_guidance"] == []
+
+
+def test_cited_passage_is_preferred_to_an_uncited_one():
+    sources = ["It is contraindicated in pregnancy and hyperthyroidism.",
+               "Aśvagandhā ... Karma: Balya. It is contraindicated in pregnancy and hyperthyroidism."]
+    answer = "Ashwagandha is Balya 【2】. It is contraindicated in pregnancy and hyperthyroidism."
+    out = enforce_cited_body(answer, sources)
+    assert out["cited_by_match"] == ["It is contraindicated in pregnancy and hyperthyroidism. 【2】"]
+
+
+@pytest.mark.parametrize("source, sentence", [
+    ("It is contraindicated in pregnancy.", "It is not contraindicated in pregnancy."),
+    ("It is not contraindicated in pregnancy.", "It is contraindicated in pregnancy."),
+    ("Use with sedatives is not advised.", "It is safe to use with sedatives."),
+])
+def test_opposite_negation_takes_no_citation(source, sentence):
+    out = enforce_cited_body(f"Aśvagandhā is Balya 【1】. {sentence}", [f"Aśvagandhā. {source}"])
+    assert out["cited_by_match"] == []
+    assert out["answer"].startswith("Aśvagandhā is Balya 【1】.")
+    assert sentence in out["moved_to_guidance"] + out["removed_uncited"]
+
+
+def test_another_herbs_page_gives_no_citation():
+    sources = ["Aśvagandhā ... Karma: Balya.",
+               "Śatāvarī ... Śatāvarī is contraindicated in pregnancy and hyperthyroidism."]
+    for sentence in ("Ashwagandha is contraindicated in pregnancy and hyperthyroidism.",
+                     "It is contraindicated in pregnancy and hyperthyroidism."):
+        out = enforce_cited_body(f"Ashwagandha is Balya 【1】. {sentence}", sources)
+        assert out["cited_by_match"] == []
+        assert out["moved_to_guidance"] == [sentence]
+
+
+def test_loose_word_overlap_gives_no_citation():
+    # Two of the five content words is not a close match.
+    sources = ["Aśvagandhā. It is used in pregnancy as a tonic."]
+    sentence = "It may raise thyroid hormone levels in pregnancy."
+    out = enforce_cited_body(f"Aśvagandhā is Balya 【1】. {sentence}", sources)
+    assert out["cited_by_match"] == []
+    assert out["moved_to_guidance"] == [sentence]
+
+
+def test_uncited_list_of_terms_the_page_lists_on_a_wrapped_line_takes_its_citation():
+    # The Karma line on the page is wrapped over two lines.
+    answer = ("Brāhmī is Medhya 【4】.\n\nBrāhmī has the following actions:\n\n"
+              + "\n".join(f"- {i}" for i in KARMA_ITEMS) + "\n- **Hṛdya**: good for the heart")
+    out = enforce_cited_body(answer, BRAHMI_SOURCES)
+    assert out["cited_by_match"] == [f"{i} 【4】" for i in KARMA_ITEMS]
+    assert out["removed_uncited"] == ["**Hṛdya**: good for the heart"]
+    assert "Brāhmī has the following actions:\n\n- **Vātahara**: pacifies Vāta doṣa 【4】" in out["answer"]
+    assert out["moved_to_guidance"] == []
+
+
+def test_term_list_under_a_safety_heading_takes_its_citation_not_the_guidance_label():
+    # Under a safety heading it would move, but the cited page lists these terms.
+    items = KARMA_ITEMS[:4]
+    answer = "Brāhmī is Medhya 【4】.\n\n## Safety\n" + "\n".join(f"- {i}" for i in items)
+    out = enforce_cited_body(answer, BRAHMI_SOURCES)
+    assert out["moved_to_guidance"] == out["removed_uncited"] == []
+    assert out["cited_by_match"] == [f"{i} 【4】" for i in items]
+    assert enforce_cited_body(answer)["moved_to_guidance"] == items  # without the page text it would move
+
+
+def test_two_terms_are_not_enough_for_a_term_list_match():
+    answer = "Brāhmī is Medhya 【4】.\n\n- **Vātahara**: pacifies Vāta\n- **Mohahara**: relieves delusion"
+    out = enforce_cited_body(answer, BRAHMI_SOURCES)
+    assert out["cited_by_match"] == []
+    assert len(out["removed_uncited"]) == 2
+
+
+def test_model_guidance_item_a_passage_states_moves_into_the_body_with_its_citation():
+    answer = ("Brāhmī is Medhya 【4】.\n\n---\n\n**Sources Used:**\n- 【4】 Ayurvedic Pharmacopoeia of India, p. 278"
+              "\n\n" + GENERAL_GUIDANCE_HEADING + "\n"
+              "- It is used in Kuṣṭha, Jvara, Śopha, Pāṇḍu, Prameha and Mānasavikāra.\n"
+              f"- {BRAHMI_GUIDANCE_ITEM}")
+    out = enforce_cited_body(answer, BRAHMI_SOURCES)
+    moved_in = "It is used in Kuṣṭha, Jvara, Śopha, Pāṇḍu, Prameha and Mānasavikāra. 【4】"
+    assert out["cited_by_match"] == [moved_in]
+    assert out["general_guidance"] == [BRAHMI_GUIDANCE_ITEM]
+    assert out["removed_uncited"] == []
+    assert out["answer"].startswith(
+        "Brāhmī is Medhya 【4】.\n\n**Also stated in the sources:**\n"
+        f"- {moved_in}\n\n---\n\n**Sources Used:**")
+
+
+def test_sourced_caution_from_the_models_guidance_goes_under_a_cautions_heading():
+    sources = ["Aśvagandhā ... Karma: Balya. It is contraindicated in pregnancy and hyperthyroidism."]
+    answer = ("Ashwagandha is Balya 【1】.\n\n" + GENERAL_GUIDANCE_HEADING + "\n"
+              "- It is contraindicated in pregnancy and hyperthyroidism.")
+    out = enforce_cited_body(answer, sources)
+    assert out["answer"] == ("Ashwagandha is Balya 【1】.\n\n**Cautions stated in the sources:**\n"
+                             "- It is contraindicated in pregnancy and hyperthyroidism. 【1】")
+    assert out["general_guidance"] == []
+
+
+# A caution whose words are on the cited page, but in lines too far apart to
+# be a close match: found in the page under the loose check all the same.
+SPREAD_SOURCE = ("Aśvagandhā\nPregnancy : avoid\nRasa : Tikta, Kaṣāya, Madhura\nGuṇa : Laghu, Snigdha\n"
+                 "Vīrya : Uṣṇa\nVipāka : Madhura\nKarma : Balya, Rasāyana, Vājīkaraṇa\n"
+                 "Sedatives : interaction reported")
+SPREAD_CAUTION = "Avoid it in pregnancy and watch for an interaction with sedatives."
+
+
+@pytest.mark.parametrize("answer", [
+    f"Aśvagandhā is Balya 【1】. {SPREAD_CAUTION}",
+    f"Aśvagandhā is Balya 【1】.\n\n## Precautions\n- {SPREAD_CAUTION}",
+    f"Aśvagandhā is Balya 【1】.\n\n{GENERAL_GUIDANCE_HEADING}\n- {SPREAD_CAUTION}",
+])
+def test_safety_caution_is_never_dropped(answer):
+    out = enforce_cited_body(answer, [SPREAD_SOURCE])
+    assert out["removed_uncited"] == [] and out["cited_by_match"] == []
+    assert out["general_guidance"] == [SPREAD_CAUTION]
+
+
+def test_model_guidance_that_repeats_a_cited_page_loosely_is_removed():
+    # Not a caution, and its words are on the cited page but spread over
+    # lines (Rasa, Vīrya, Therapeutic Uses, Formulations): no close match.
+    item = "Tikta and Śīta, it treats Kuṣṭha and Prameha with Sārasvatāriṣṭa."
+    answer = "Brāhmī is Medhya 【4】.\n\n" + GENERAL_GUIDANCE_HEADING + f"\n- {item}"
+    out = enforce_cited_body(answer, BRAHMI_SOURCES)
+    assert out["general_guidance"] == []
+    assert out["removed_uncited"] == [item]
+
+
+@pytest.mark.parametrize("answer, sources", [
+    ("Ashwagandha is Balya 【1】. It is contraindicated in pregnancy and hyperthyroidism.",
+     ["Aśvagandhā ... Karma: Balya. It is contraindicated in pregnancy and hyperthyroidism."]),
+    ("Brāhmī is Medhya 【4】.\n\nIts actions:\n" + "\n".join(f"- {i}" for i in KARMA_ITEMS), BRAHMI_SOURCES),
+    ("Brāhmī is Medhya 【4】.\n\n**Sources Used:**\n- 【4】 API, p. 278\n\n" + GENERAL_GUIDANCE_HEADING
+     + "\n- It is used in Kuṣṭha, Jvara, Śopha, Pāṇḍu, Prameha and Mānasavikāra.", BRAHMI_SOURCES),
+])
+def test_cited_by_match_running_twice_changes_nothing(answer, sources):
+    once = enforce_cited_body(answer, sources)
+    twice = enforce_cited_body(once["answer"], sources)
+    assert twice["answer"] == once["answer"]
+    assert twice["cited_by_match"] == twice["removed_uncited"] == twice["moved_to_guidance"] == []
+
+
+def test_table_whose_rows_a_passage_states_takes_its_citation():
+    table = ("| Property | Value |\n|---|---|\n| **Rasa** (taste) | Tikta (bitter), Kaṣāya (astringent) |\n"
+             "| **Vīrya** (potency) | Śīta (cold) |")
+    out = enforce_cited_body(f"Brāhmī is Medhya 【4】.\n\n{table}", BRAHMI_SOURCES)
+    assert out["answer"] == f"Brāhmī is Medhya 【4】.\n\n{table}\n\n【4】"
+    assert out["cited_by_match"] == [f"{table}\n\n【4】"]
+
+
+def test_table_with_a_row_no_passage_states_takes_no_citation():
+    table = ("| Property | Value |\n|---|---|\n| **Rasa** (taste) | Tikta (bitter), Kaṣāya (astringent) |\n"
+             "| **Prabhāva** (special action) | Cures insomnia overnight |")
+    out = enforce_cited_body(f"Brāhmī is Medhya 【4】.\n\n{table}", BRAHMI_SOURCES)
+    assert out["cited_by_match"] == []
+    assert out["removed_uncited"] == [table]
+
+
+# ── the Brahmi demo run of 2026-12-13, word for word ─────────────────
+# tests/fixtures/brahmi_demo_2026-12-13.json holds the model's raw answer to
+# "What are the properties of Brahmi?" and the text of the four passages it
+# saw, as the pipeline passed them to enforce_cited_body. The answer's en
+# dashes are stored as JSON escapes, so json.load gives the exact text.
+
+BRAHMI_DEMO = json.loads(
+    (Path(__file__).parent / "fixtures" / "brahmi_demo_2026-12-13.json").read_text(encoding="utf-8"))
+
+
+def _brahmi_demo_final():
+    """The raw answer with its disclaimer moved to the end and the rule above it dropped."""
+    raw = BRAHMI_DEMO["raw_answer"]
+    end = f"\n\n---\n\n*{_PRACTITIONER_DISCLAIMER}*"
+    assert raw.endswith(end)
+    return raw[:-len(end)] + "\n\n" + _PRACTITIONER_DISCLAIMER
+
+
+def test_brahmi_demo_answer_is_kept_whole(no_safety_lookup):
+    raw, sources = BRAHMI_DEMO["raw_answer"], BRAHMI_DEMO["sources"]
+    verified = verify_citations(raw, sources)
+    assert verified["answer"] == raw and verified["hallucinated_citations"] == []
+    out = enforce_cited_body(verified["answer"], BRAHMI_DEMO["source_texts"])
+    assert out["answer"] == _brahmi_demo_final()
+    assert out["general_guidance"] == out["moved_to_guidance"] == []
+    assert out["removed_uncited"] == out["cited_by_match"] == []
+    assert apply_safety_checks(out["answer"], sources) == out["answer"]
+    assert enforce_cited_body(raw) == out  # the passage texts change nothing here
+    assert enforce_cited_body(out["answer"], BRAHMI_DEMO["source_texts"])["answer"] == out["answer"]
+
+
+def _without_markers(text):
+    return re.sub(r"\s*【\d+】", "", text)
+
+
+@pytest.mark.parametrize("cited, uncited, number", [
+    ("attributed to Brāhmī 【4】:", "attributed to Brāhmī:", 4),       # the Karma list
+    ("following conditions 【4】:", "following conditions:", 4),       # the Therapeutic Uses list
+    ("damp places 【1】.", "damp places.", 1),                         # the botanical name, over 7 wrapped lines
+    ("Smṛtisāgara Rasa 【4】.", "Smṛtisāgara Rasa.", 4),
+    ("powder form** 【4】.", "powder form**.", 4),
+    ("| Madhura (sweet) |\n\n【4】", "| Madhura (sweet) |", 4),          # the Rasa, Guṇa, Vīrya, Vipāka table
+    ("| Not less than 15% |\n\n【4】", "| Not less than 15% |", 4),     # the quality standards table
+])
+def test_brahmi_demo_text_without_its_citation_takes_it_back_by_match(cited, uncited, number):
+    raw = BRAHMI_DEMO["raw_answer"]
+    assert raw.count(cited) == 1
+    out = enforce_cited_body(raw.replace(cited, uncited), BRAHMI_DEMO["source_texts"])
+    assert out["moved_to_guidance"] == out["removed_uncited"] == []
+    assert out["cited_by_match"]
+    assert all(re.findall(r"【(\d+)】", t) == [str(number)] for t in out["cited_by_match"])
+    assert _without_markers(out["answer"]) == _without_markers(_brahmi_demo_final())
+
+
+# ── the Ashwagandha case, with the cited page's text ─────────────────
+
+ASHWAGANDHA_SOURCE = """PROPERTIES AND ACTION
+Rasa : Tikta, Kaṣāya
+Guṇa : Laghu
+Vīrya : Uṣṇa
+Vipāka : Madhura
+Karma : Balya, Rasāyana, Vājīkaraṇa, Vātakaphāpaha
+THERAPEUTIC USES - Kṣaya, Daurbalya, Vātaroga, Śotha, Klaibya
+DOSE - 3-6 g of the drug in powder form."""
+
+
+def test_ashwagandha_caution_not_on_the_cited_page_still_moves():
+    out = enforce_cited_body(RESPONSE_INLINE_CAUTION, [ASHWAGANDHA_SOURCE])
+    assert out["moved_to_guidance"] == [
+        "It should be avoided during pregnancy and used with caution alongside thyroid medication."]
+    assert out["removed_uncited"] == ["It is one of the best-known adaptogens in the world."]
+    assert "| **Vīrya** (potency) | Uṣṇa (hot) |" in _body(out["answer"])
+
+
+def test_ashwagandha_demo_answer_is_unchanged_with_the_cited_page():
+    assert enforce_cited_body(RESPONSE_DEMO_RUN, [ASHWAGANDHA_SOURCE]) == enforce_cited_body(RESPONSE_DEMO_RUN)

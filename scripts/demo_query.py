@@ -71,6 +71,13 @@ def main():
         page = f"p.{s.page}" if s.page is not None else "p.—"
         print(f"  【{s.citation_number}】 {s.document} ({page})")
 
+    if resp.cited_by_match:
+        print("\n" + RULE)
+        print("UNCITED TEXT THAT TOOK THE CITATION OF A MATCHING PASSAGE")
+        print(RULE)
+        for text in resp.cited_by_match:
+            print(f"  cited by match: {text}")
+
     if resp.moved_to_guidance or resp.removed_uncited:
         print("\n" + RULE)
         print("UNCITED TEXT TAKEN OUT OF THE ANSWER BODY")
@@ -86,7 +93,7 @@ def main():
     print(f"  ✓ {verified} sources cited · {hallucinated} hallucinated citations "
           f"· {len(resp.query_variants)} query variants")
     print(f"  ✓ uncited text: {len(resp.moved_to_guidance)} moved to General guidance "
-          f"· {len(resp.removed_uncited)} removed")
+          f"· {len(resp.removed_uncited)} removed · {len(resp.cited_by_match)} cited by match")
     print(BAR)
 
 

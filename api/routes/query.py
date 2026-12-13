@@ -72,16 +72,18 @@ def run_query_pipeline(request: QueryRequest, parent_store: ParentStore) -> Quer
 
     raw_answer = generate_answer(request.question, context_block)
     verified = verify_citations(raw_answer, sources)
-    grounded = enforce_cited_body(verified["answer"])
+    grounded = enforce_cited_body(verified["answer"], [c.get("text", "") for c in ordered])
     final_answer = apply_safety_checks(grounded["answer"], sources)
 
     return QueryResponse(
         query_id=query_id,
         answer=final_answer,
-        sources=[SourceInfo(**s) for s in verified["used_sources"]],
+        # Listed from the final body: a citation given by close match counts too.
+        sources=[SourceInfo(**s) for s in verify_citations(grounded["answer"], sources)["used_sources"]],
         hallucinated_citations=verified["hallucinated_citations"],
         moved_to_guidance=grounded["moved_to_guidance"],
         removed_uncited=grounded["removed_uncited"],
+        cited_by_match=grounded["cited_by_match"],
         query_variants=variants,
         hyde_passage=hyde_passage,
     )

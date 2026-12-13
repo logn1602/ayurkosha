@@ -207,13 +207,15 @@ def evaluate_item(
         try:
             raw_answer = generate_answer(question, retrieved["context_block"])
             verified = verify_citations(raw_answer, retrieved["sources"])
-            grounded = enforce_cited_body(verified["answer"])
+            grounded = enforce_cited_body(
+                verified["answer"], [c.get("text", "") for c in retrieved["final_passages"]])
             answer = grounded["answer"]
             gen = generation_metrics.score_generation(
                 answer, question, retrieved["context_block"], retrieved["sources"]
             )
             gen["uncited_moved"] = len(grounded["moved_to_guidance"])
             gen["uncited_removed"] = len(grounded["removed_uncited"])
+            gen["uncited_cited_by_match"] = len(grounded["cited_by_match"])
             gen["ok"] = True
             record["answer"] = answer
         except Exception as exc:  # noqa: BLE001: a one-question failure
